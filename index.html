@@ -505,15 +505,6 @@
       border-radius: 10px;
     }
 
-    .changelog-box {
-      margin-top: 10px;
-      padding: 10px 12px;
-      background: var(--bg-soft);
-      border-radius: 10px;
-      font-size: 0.78rem;
-      color: var(--text-sub);
-    }
-
     .toast-msg {
       position: fixed;
       top: 16px;
@@ -741,22 +732,20 @@
         <button class="secondary-btn" id="exportJsonBtn" style="margin-top:0;">📤 匯出完整 JSON 備份檔</button>
         <button class="secondary-btn" id="importJsonBtn">📥 匯入 JSON 備份還原</button>
         <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
+        <button class="secondary-btn" id="importCsvBtn">📊 匯入 Excel 舊經期紀錄 (.csv)</button>
+        <input type="file" id="importCsvInput" accept=".csv,text/csv" style="display:none;" />
         <button class="secondary-btn" id="archiveOldBtn">🗜️ 壓縮歸檔 1 年前舊每日細節</button>
       </div>
 
       <div class="form-group">
         <label class="form-label">🚀 版本檢查與快取維護</label>
         <button class="primary-btn" id="forceUpdateBtn">🔄 強制檢查更新(清除快取重載)</button>
-        <div class="version-footer" id="versionStatusText">版本:v1.0 | 已用 0.0 KB (0.0%)</div>
-        <div class="changelog-box" id="changelogBox">
-          <strong>📋 版本更新紀錄 (Changelog)</strong>
-          <div>• v1.0：初始版本上線，支援動態週期推算、日曆階段衛教、九宮格手勢鎖、CSV/TXT/JSON 匯出、舊資料壓縮歸檔及 HEAD + SHA-256 雙重智慧更新。</div>
-        </div>
+        <div class="version-footer" id="versionStatusText">版本:v1.1 | 已用 0.0 KB (0.0%)</div>
       </div>
     </div>
   </div>
   <script>
-    const APP_VERSION = 'v1.0';
+    const APP_VERSION = 'v1.1';
     const STORAGE_KEYS = {
       DATA: 'lunacare_data',
       REMOTE_SIG: 'lunacare_remote_sig',
@@ -1320,6 +1309,78 @@
       reader.readAsText(file);
     }
 
+    function normalizeDateToken(raw) {
+      if (!raw) return null;
+      const cleaned = raw.replace(/"/g, '').trim();
+      const match = cleaned.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+      if (!match) return null;
+      const y = Number(match.at(1));
+      const m = Number(match.at(2));
+      const d = Number(match.at(3));
+      if (y < 1990 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+      return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function importCyclesCsv(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const text = String(e.target.result || '').replace(/^\uFEFF/, '');
+          const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          let importedDaysCount = 0;
+          let importedCyclesCount = 0;
+
+          for (const line of lines) {
+            const cols = line.split(',').map((c) => c.trim());
+            const startStr = normalizeDateToken(cols.at(0));
+            if (!startStr) continue;
+
+            let endStr = normalizeDateToken(cols.at(1));
+            if (!endStr) {
+              const rawDays = Number(String(cols.at(2) || '').replace(/[^\d]/g, ''));
+              const span = rawDays >= 1 && rawDays <= 15 ? rawDays : appState.defaultPeriodLen;
+              endStr = addDays(startStr, span - 1);
+            }
+
+            const totalDays = diffDays(startStr, endStr) + 1;
+            if (totalDays < 1 || totalDays > 20) continue;
+
+            for (let i = 0; i < totalDays; i++) {
+              const dKey = addDays(startStr, i);
+              if (!appState.logs[dKey]) {
+                appState.logs[dKey] = {
+                  flow: 'medium',
+                  pain: 0,
+                  mucus: 'none',
+                  symptoms: new Array(),
+                  note: ''
+                };
+                importedDaysCount++;
+              } else if (!appState.logs[dKey].flow || appState.logs[dKey].flow === 'none') {
+                appState.logs[dKey].flow = 'medium';
+                importedDaysCount++;
+              }
+            }
+            importedCyclesCount++;
+          }
+
+          if (importedCyclesCount === 0) {
+            showToast('⚠️ 未偵測到有效日期，請確認 A 欄為 YYYY-MM-DD 或 YYYY/MM/DD');
+            return;
+          }
+
+          saveAll();
+          renderAll();
+          updateStorageMetric();
+          showToast(`✅ 成功匯入 ${importedCyclesCount} 次經期（共 ${importedDaysCount} 天）`);
+        } catch (err) {
+          showToast('❌ CSV 讀取失敗，請確認檔案格式');
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
     function archiveOldRecords() {
       const cutoffDate = addDays(formatDateKey(new Date()), -365);
       const oldFlowDays = [];
@@ -1684,6 +1745,13 @@
       });
       document.getElementById('importFileInput').addEventListener('change', (e) => {
         importJsonBackup(e.target.files.at(0));
+        e.target.value = '';
+      });
+      document.getElementById('importCsvBtn').addEventListener('click', () => {
+        document.getElementById('importCsvInput').click();
+      });
+      document.getElementById('importCsvInput').addEventListener('change', (e) => {
+        importCyclesCsv(e.target.files.at(0));
         e.target.value = '';
       });
       document.getElementById('archiveOldBtn').addEventListener('click', archiveOldRecords);
