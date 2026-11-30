@@ -369,6 +369,11 @@
       border-color: var(--period-pred-border);
     }
 
+    body.modal-open {
+      overflow: hidden;
+      touch-action: none;
+    }
+
     .drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -377,6 +382,7 @@
       display: none;
       align-items: flex-end;
       justify-content: center;
+      overscroll-behavior: contain;
     }
 
     .drawer-backdrop.open {
@@ -391,6 +397,8 @@
       border-radius: 22px 22px 0 0;
       padding: 18px 18px 28px;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      touch-action: pan-y;
       box-shadow: var(--shadow-lg);
       animation: slideUp 0.22s ease-out;
     }
@@ -740,12 +748,12 @@
       <div class="form-group">
         <label class="form-label">🚀 版本檢查與快取維護</label>
         <button class="primary-btn" id="forceUpdateBtn">🔄 強制檢查更新(清除快取重載)</button>
-        <div class="version-footer" id="versionStatusText">版本:v1.1 | 已用 0.0 KB (0.0%)</div>
+        <div class="version-footer" id="versionStatusText">版本:v1.2 | 已用 0.0 KB (0.0%)</div>
       </div>
     </div>
   </div>
   <script>
-    const APP_VERSION = 'v1.1';
+    const APP_VERSION = 'v1.2';
     const STORAGE_KEYS = {
       DATA: 'lunacare_data',
       REMOTE_SIG: 'lunacare_remote_sig',
@@ -818,6 +826,14 @@
       el._timer = setTimeout(() => {
         el.style.display = 'none';
       }, duration);
+    }
+
+    function setDrawerOpen(drawerId, isOpen) {
+      const el = document.getElementById(drawerId);
+      if (!el) return;
+      el.classList.toggle('open', isOpen);
+      const anyOpen = document.querySelector('.drawer-backdrop.open') !== null;
+      document.body.classList.toggle('modal-open', anyOpen);
     }
 
     function formatDateKey(dateObj) {
@@ -1144,7 +1160,7 @@
         btn.classList.toggle('active', (log.symptoms || []).includes(btn.dataset.sym));
       });
       document.getElementById('noteInput').value = log.note || '';
-      document.getElementById('logDrawer').classList.add('open');
+      setDrawerOpen('logDrawer', true);
     }
 
     function setSingleChip(containerId, val) {
@@ -1172,7 +1188,7 @@
       }
 
       saveAll();
-      document.getElementById('logDrawer').classList.remove('open');
+      setDrawerOpen('logDrawer', false);
       renderAll();
       showToast('✅ 當日生理紀錄已儲存');
     }
@@ -1211,7 +1227,7 @@
           </div>`;
         }).join('');
       }
-      document.getElementById('statsDrawer').classList.add('open');
+      setDrawerOpen('statsDrawer', true);
     }
 
     function downloadFile(content, filename, mimeType) {
@@ -1705,7 +1721,7 @@
       document.getElementById('clearLogBtn').addEventListener('click', () => {
         delete appState.logs[selectedDateStr];
         saveAll();
-        document.getElementById('logDrawer').classList.remove('open');
+        setDrawerOpen('logDrawer', false);
         renderAll();
         showToast('🗑️ 已清除當日紀錄');
       });
@@ -1717,7 +1733,7 @@
       document.getElementById('openSettingsBtn').addEventListener('click', () => {
         updateStorageMetric();
         updatePatternUI();
-        document.getElementById('settingsDrawer').classList.add('open');
+        setDrawerOpen('settingsDrawer', true);
       });
 
       document.getElementById('toggleThemeBtn').addEventListener('click', () => {
@@ -1727,7 +1743,7 @@
       });
 
       document.getElementById('setupPatternBtn').addEventListener('click', () => {
-        document.getElementById('settingsDrawer').classList.remove('open');
+        setDrawerOpen('settingsDrawer', false);
         openLockOverlay('setup');
       });
       document.getElementById('removePatternBtn').addEventListener('click', () => {
@@ -1759,7 +1775,15 @@
 
       document.querySelectorAll('.close-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          document.getElementById(btn.dataset.close).classList.remove('open');
+          setDrawerOpen(btn.dataset.close, false);
+        });
+      });
+
+      document.querySelectorAll('.drawer-backdrop').forEach((backdrop) => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) {
+            setDrawerOpen(backdrop.id, false);
+          }
         });
       });
 

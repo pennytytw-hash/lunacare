@@ -1,8 +1,10 @@
-const CACHE_NAME = 'lunacare-pwa-v1.1';
+const CACHE_NAME = 'lunacare-pwa-v1.2';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
