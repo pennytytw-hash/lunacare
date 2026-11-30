@@ -202,25 +202,80 @@
 
     .marquee-wrap {
       margin-top: 10px;
-      padding: 6px 10px;
+      padding: 6px 12px;
       border-radius: 10px;
       background: var(--bg-soft);
+      height: 30px;
+      display: flex;
+      align-items: center;
       overflow: hidden;
+      position: relative;
+    }
+
+    .marquee-line {
+      font-size: 0.75rem;
+      color: var(--text-sub);
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .marquee-line.fade-out {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+
+    .pain-comfort-box {
+      background: var(--period-pred-bg);
+      border: 1px solid var(--period-pred-border);
+      color: var(--period-text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      margin-bottom: 10px;
       display: none;
     }
 
-    .marquee-track {
-      display: inline-block;
-      padding-left: 100%;
-      font-size: 0.75rem;
-      color: var(--text-sub);
-      animation: slowMarquee 22s linear infinite;
+    .drawer-top-sticky {
+      position: sticky;
+      top: -18px;
+      background: var(--bg-card);
+      z-index: 10;
+      padding-top: 14px;
+      margin-top: -14px;
     }
 
-    @keyframes slowMarquee {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-100%); }
+    .drawer-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .top-action-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border-color);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .top-action-icon.save-primary {
+      background: var(--primary);
+      color: #FFF;
+      border-color: var(--primary);
+    }
+
+    .top-action-icon:active {
+      transform: scale(0.94);
     }
 
     .calendar-card {
@@ -746,7 +801,7 @@
     <section class="status-banner">
       <div style="min-width: 0;">
         <div class="status-main" id="bannerMain">載入週期狀態中...</div>
-        <div class="status-sub" id="bannerSub">長按日曆日期可開啟完整紀錄抽屜</div>
+        <div class="status-sub" id="bannerSub">雙擊日曆日期可開啟完整紀錄抽屜</div>
       </div>
       <span class="phase-pill phase-follicular" id="bannerBadge">準備就緒</span>
     </section>
@@ -772,7 +827,7 @@
         <span class="legend-item"><i class="legend-swatch phase-luteal"></i>黃體期</span>
       </div>
       <div class="marquee-wrap" id="calMarqueeWrap">
-        <div class="marquee-track" id="calMarqueeText">💡 長按日曆任一日期可編輯詳細症狀 ｜ 🩸 點選照護卡右上角血量圖示可依序切換「少 → 中 → 多 → 取消」，按 🏁 可標記經期結束</div>
+        <div class="marquee-line" id="calMarqueeLine">💡 雙擊日曆任一日期，可記錄分泌物、痛經或異常出血狀況</div>
       </div>
     </section>
 
@@ -785,6 +840,7 @@
           <button type="button" class="quick-tool-btn" id="quickEndBtn" title="標記為本次經期結束日">🏁</button>
         </div>
       </div>
+      <div class="pain-comfort-box" id="painComfortBox"></div>
       <div class="care-tips" id="selectedCareTips">
         <strong>🌿 今日婦科照護與注意事項</strong>
         <span>請選擇日期檢視對應階段的生理變化與照護建議。</span>
@@ -793,11 +849,16 @@
     </section>
   </div>
   <!-- 每日生理紀錄抽屜 -->
+  <!-- 每日生理紀錄抽屜 -->
   <div class="drawer-backdrop" id="logDrawer">
     <div class="drawer-panel">
-      <div class="drawer-top">
-        <div class="drawer-title" id="logDrawerTitle">紀錄 2026-11-30</div>
-        <button class="close-btn" data-close="logDrawer">✕</button>
+      <div class="drawer-top drawer-top-sticky">
+        <div class="drawer-top-actions" style="gap: 8px;">
+          <div class="drawer-title" id="logDrawerTitle">紀錄 2026-11-30</div>
+          <button type="button" class="top-action-icon" id="clearLogBtn" title="清空當日紀錄" aria-label="清空當日紀錄">🗑️</button>
+          <button type="button" class="top-action-icon save-primary" id="saveLogBtn" title="儲存當日紀錄" aria-label="儲存當日紀錄">💾</button>
+        </div>
+        <button type="button" class="close-btn" data-close="logDrawer" title="關閉" aria-label="關閉">✕</button>
       </div>
 
       <div class="form-group">
@@ -816,7 +877,7 @@
           <div>• <strong>量多</strong>：約 1～2 小時即需更換夜用或加長型衛生棉（若連續多日每小時浸透或伴隨大血塊，建議就醫評估）。</div>
         </div>
         <div style="margin-top: 10px;">
-          <button type="button" class="chip" id="periodEndToggleChip" style="width: 100%; padding: 9px 12px; border-radius: 12px;">🏁 標記為本次經期結束日（尚未結束）</button>
+          <button type="button" class="chip" id="periodEndToggleChip" style="width: 100%; padding: 9px 12px; border-radius: 12px;">🏁 標記為本次經期結束日（最後一天）</button>
         </div>
       </div>
 
@@ -856,13 +917,10 @@
         </div>
       </div>
 
-      <div class="form-group">
+      <div class="form-group" style="margin-bottom: 6px;">
         <label class="form-label">📝 備註（服藥、作息、看診紀錄）</label>
         <input type="text" id="noteInput" class="text-input" placeholder="例如：睡前熱敷、吃一顆止痛藥..." />
       </div>
-
-      <button class="primary-btn" id="saveLogBtn">💾 儲存當日紀錄</button>
-      <button class="secondary-btn danger-btn" id="clearLogBtn">🗑️ 清除當日紀錄</button>
     </div>
   </div>
 
@@ -1406,18 +1464,56 @@
         }
       }
 
-      const marqueeEl = document.getElementById('calMarqueeWrap');
-      if (marqueeEl) {
-        let showMarquee = false;
-        if (todayPhase?.type === 'period' || todayPhase?.type === 'periodPred') {
-          showMarquee = true;
-        } else if (cycles.length > 0) {
-          const nextPred = addDays(cycles.at(-1).start, avgCycle);
-          if (Math.abs(diffDays(todayStr, nextPred)) <= 5) {
-            showMarquee = true;
-          }
+      let nearPeriod = false;
+      if (todayPhase?.type === 'period' || todayPhase?.type === 'periodPred') {
+        nearPeriod = true;
+      } else if (cycles.length > 0) {
+        const nextPred = addDays(cycles.at(-1).start, avgCycle);
+        if (Math.abs(diffDays(todayStr, nextPred)) <= 5) {
+          nearPeriod = true;
         }
-        marqueeEl.style.display = showMarquee ? 'block' : 'none';
+      }
+      updateCalMarquee(nearPeriod);
+    }
+
+    let marqueeTimer = null;
+    let marqueeIdx = 0;
+    let marqueeNearMode = null;
+
+    function updateCalMarquee(isNearPeriod) {
+      const lineEl = document.getElementById('calMarqueeLine');
+      if (!lineEl) return;
+
+      const messages = isNearPeriod
+        ? [
+            '💡 雙擊日曆任一日期，可記錄分泌物、痛經或異常出血狀況',
+            '🩸 點選照護卡右上角血量圖示可切換「少 → 中 → 多 → 取消」，按 🏁 標記結束'
+          ]
+        : [
+            '💡 雙擊日曆任一日期，可記錄分泌物、痛經或異常出血狀況'
+          ];
+
+      if (marqueeNearMode === isNearPeriod && marqueeTimer) return;
+      marqueeNearMode = isNearPeriod;
+      marqueeIdx = 0;
+
+      if (marqueeTimer) {
+        clearInterval(marqueeTimer);
+        marqueeTimer = null;
+      }
+
+      lineEl.classList.remove('fade-out');
+      lineEl.textContent = messages.at(0);
+
+      if (messages.length > 1) {
+        marqueeTimer = setInterval(() => {
+          lineEl.classList.add('fade-out');
+          setTimeout(() => {
+            marqueeIdx = (marqueeIdx + 1) % messages.length;
+            lineEl.textContent = messages.at(marqueeIdx);
+            lineEl.classList.remove('fade-out');
+          }, 420);
+        }, 4800);
       }
     }
 
@@ -1556,9 +1652,27 @@
         qEndBtn.classList.toggle('active-end', isEnd);
       }
 
+      const comfortBox = document.getElementById('painComfortBox');
+      if (comfortBox) {
+        const pLevel = Number(log?.pain || 0);
+        if (pLevel >= 2) {
+          const titleTxt = pLevel === 3
+            ? '🤍 辛苦了，劇烈經痛時請好好照顧自己'
+            : '🌷 暖心舒緩建議（中度不適）';
+          const bodyTxt = pLevel === 3
+            ? '建議先放下手邊勞務多臥床休息，可用熱敷袋溫敷下腹、小口飲用溫熱開水或黑糖薑茶，並依醫囑服用止痛藥；若疼痛持續加劇或止痛藥無法緩解，請務必讓婦產科醫師為您檢查評估。'
+            : '骨盆腔收縮容易帶來緊繃與疲憊感，建議適度熱敷下腹部、放慢步調並避免生冷與咖啡因飲品；若需要止痛藥輔助也別勉強忍耐，早點休息會舒服許多。';
+          comfortBox.style.display = 'block';
+          comfortBox.innerHTML = `<strong>${titleTxt}</strong><div style="margin-top:3px;">${bodyTxt}</div>`;
+        } else {
+          comfortBox.style.display = 'none';
+          comfortBox.innerHTML = '';
+        }
+      }
+
       const summaryEl = document.getElementById('selectedLogSummary');
       if (!log) {
-        summaryEl.textContent = '尚無當日健康紀錄（長按日曆日期可編輯細節）。';
+        summaryEl.textContent = '尚無當日健康紀錄';
       } else {
         const flowMap = { none: '無經血', spotting: '點滴微量', light: '量少', medium: '量中', heavy: '量多' };
         const painMap = ['無不適', '輕微悶痛', '中度疼痛', '劇烈疼痛'];
@@ -1596,7 +1710,7 @@
       btn.classList.toggle('active', isEnd);
       btn.textContent = isEnd
         ? '🏁 已標記為本次經期結束日（點擊取消）'
-        : '🏁 標記為本次經期結束日（尚未結束）';
+        : '🏁 標記為本次經期結束日（最後一天）';
     }
 
     function setSingleChip(containerId, val) {
