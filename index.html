@@ -369,6 +369,30 @@
       border-color: var(--period-pred-border);
     }
 
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .btn-grid-2 .secondary-btn {
+      margin-top: 0;
+      padding: 10px 8px;
+      font-size: 0.82rem;
+      line-height: 1.3;
+    }
+
+    .flow-guide-box {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: var(--bg-soft);
+      border-left: 3px solid var(--primary);
+      font-size: 0.77rem;
+      color: var(--text-sub);
+      line-height: 1.45;
+    }
+
     body.modal-open {
       overflow: hidden;
       touch-action: none;
@@ -639,6 +663,12 @@
           <button type="button" class="chip" data-val="medium">量中</button>
           <button type="button" class="chip" data-val="heavy">量多</button>
         </div>
+        <div class="flow-guide-box">
+          <div>• <strong>點滴微量</strong>：僅護墊可見少許血絲或褐色分泌物。</div>
+          <div>• <strong>量少</strong>：日用衛生棉約 4 小時仍未滿一半（單日約 1～2 片）。</div>
+          <div>• <strong>量中</strong>：約 3～4 小時需更換一次濕潤的日用衛生棉（單日約 3～4 片）。</div>
+          <div>• <strong>量多</strong>：約 1～2 小時即需更換夜用或加長型衛生棉（若連續多日每小時浸透或伴隨大血塊，建議就醫評估）。</div>
+        </div>
       </div>
 
       <div class="form-group">
@@ -736,13 +766,16 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">💾 零伺服器資料備份與空間管理</label>
-        <button class="secondary-btn" id="exportJsonBtn" style="margin-top:0;">📤 匯出完整 JSON 備份檔</button>
-        <button class="secondary-btn" id="importJsonBtn">📥 匯入 JSON 備份還原</button>
+        <label class="form-label">💾 備份與空間管理</label>
+        <div class="btn-grid-2">
+          <button class="secondary-btn" id="exportJsonBtn">📤 匯出 JSON 備份</button>
+          <button class="secondary-btn" id="importJsonBtn">📥 匯入 JSON 還原</button>
+          <button class="secondary-btn" id="importCsvBtn">📊 匯入 Excel (.csv)</button>
+          <button class="secondary-btn" id="downloadCsvSampleBtn">📄 下載匯入範例</button>
+          <button class="secondary-btn" id="archiveOldBtn" style="grid-column: span 2;">🗜️ 壓縮歸檔 1 年前舊每日細節</button>
+        </div>
         <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
-        <button class="secondary-btn" id="importCsvBtn">📊 匯入 Excel 舊經期紀錄 (.csv)</button>
         <input type="file" id="importCsvInput" accept=".csv,text/csv" style="display:none;" />
-        <button class="secondary-btn" id="archiveOldBtn">🗜️ 壓縮歸檔 1 年前舊每日細節</button>
       </div>
 
       <div class="form-group">
@@ -1265,6 +1298,18 @@
       showToast('📊 已匯出 Excel 相容 CSV 檔');
     }
 
+    function downloadCsvSample() {
+      const sampleRows = [
+        ['經期開始日', '經期結束日', '經期天數(選填)'],
+        ['2026-09-10', '2026-09-14', '5'],
+        ['2026-10-08', '2026-10-12', '5'],
+        ['2026-11-05', '', '5']
+      ];
+      const csvContent = '\uFEFF' + sampleRows.map((r) => r.join(',')).join('\r\n');
+      downloadFile(csvContent, 'LunaCare_匯入範例檔.csv', 'text/csv;charset=utf-8;');
+      showToast('📄 已下載 Excel 匯入範例檔');
+    }
+
     function exportCyclesTxt() {
       const cycles = extractCycleHistory();
       if (cycles.length === 0) {
@@ -1770,6 +1815,7 @@
         importCyclesCsv(e.target.files.at(0));
         e.target.value = '';
       });
+      document.getElementById('downloadCsvSampleBtn').addEventListener('click', downloadCsvSample);
       document.getElementById('archiveOldBtn').addEventListener('click', archiveOldRecords);
       document.getElementById('forceUpdateBtn').addEventListener('click', forceCleanUpdate);
 
