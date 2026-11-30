@@ -1029,6 +1029,7 @@
         showToast('⚠️ 本機儲存空間已滿，請至設定執行壓縮歸檔');
       }
     }
+    const saveState = saveAll;
 
     function updateStorageMetric() {
       let totalBytes = 0;
@@ -2473,7 +2474,7 @@
             isPeriodEnd: nextFlow === 'none' ? false : Boolean(cur.isPeriodEnd)
           };
         }
-        saveState();
+        saveAll();
         renderAll();
       });
 
@@ -2498,11 +2499,9 @@
             isPeriodEnd: nextEnd
           };
         }
-        saveState();
+        saveAll();
         renderAll();
       });
-
-      document.getElementById('closeLogDrawerBtn').addEventListener('click', () => setDrawerOpen('logDrawer', false));
       document.getElementById('clearLogBtn').addEventListener('click', () => {
         delete appState.logs[selectedDateStr];
         saveAll();
