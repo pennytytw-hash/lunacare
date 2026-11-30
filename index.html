@@ -369,15 +369,30 @@
 
     .day-dots {
       display: flex;
-      gap: 2px;
+      justify-content: center;
+      gap: 3px;
       height: 5px;
     }
 
     .dot {
-      width: 4px;
-      height: 4px;
+      width: 4.5px;
+      height: 4.5px;
       border-radius: 50%;
       background: var(--primary);
+    }
+
+    .dot.dot-pain {
+      background: #E08A3C;
+    }
+
+    .dot.dot-alert {
+      background: #D94E5C;
+    }
+
+    .icon-btn.is-current-today {
+      opacity: 0.55;
+      background: var(--bg-soft);
+      box-shadow: none;
     }
 
     .phase-period { background: var(--period-bg); color: var(--period-text); }
@@ -648,10 +663,21 @@
       cursor: pointer;
     }
 
+    .chip.warn-chip {
+      border-color: var(--period-pred-border);
+      color: var(--period-text);
+    }
+
     .chip.active {
       background: var(--primary);
       color: #FFF;
       border-color: var(--primary);
+    }
+
+    .chip.warn-chip.active {
+      background: var(--period-text);
+      color: #FFF;
+      border-color: var(--period-text);
     }
 
     .text-input, .select-input {
@@ -865,6 +891,7 @@
       </div>
       <div class="pain-comfort-box" id="painComfortBox"></div>
       <div class="pain-comfort-box" id="mucusComfortBox"></div>
+      <div class="pain-comfort-box" id="symptomComfortBox"></div>
       <div class="care-tips" id="selectedCareTips">
         <strong>🌿 今日婦科照護與注意事項</strong>
         <span>請選擇日期檢視對應階段的生理變化與照護建議。</span>
@@ -925,9 +952,9 @@
             <button type="button" class="chip" data-val="creamy">乳白色濃稠</button>
             <button type="button" class="chip" data-val="eggwhite">透明蛋清拉絲</button>
             <button type="button" class="chip" data-val="watery">水狀濕潤</button>
-            <button type="button" class="chip" data-val="curdy">⚠️ 白色豆腐渣狀</button>
-            <button type="button" class="chip" data-val="yellow_green">⚠️ 黃綠色/泡沫狀</button>
-            <button type="button" class="chip" data-val="odor_itch">⚠️ 魚腥異味/搔癢</button>
+            <button type="button" class="chip warn-chip" data-val="curdy">⚠️ 白色豆腐渣狀</button>
+            <button type="button" class="chip warn-chip" data-val="yellow_green">⚠️ 黃綠色/泡沫狀</button>
+            <button type="button" class="chip warn-chip" data-val="odor_itch">⚠️ 魚腥異味/搔癢</button>
           </div>
           <div class="flow-guide-box">
             <div>• <strong>乳白色濃稠</strong>：排卵後黃體期常見，無異味、無搔癢屬正常現象。</div>
@@ -955,7 +982,7 @@
           <button type="button" class="chip" data-sym="事前/調經藥">💊 事前/調經藥</button>
           <button type="button" class="chip" data-sym="熬夜/時差/高壓">🌙 熬夜/時差/高壓</button>
           <button type="button" class="chip" data-sym="生病/發燒">🤒 生病/發燒</button>
-          <button type="button" class="chip" data-sym="性行為後出血">⚠️ 性行為後出血</button>
+          <button type="button" class="chip warn-chip" data-sym="性行為後出血">⚠️ 性行為後出血</button>
         </div>
       </div>
 
@@ -1567,6 +1594,7 @@
       if (nextCell) nextCell.classList.add('selected');
       const { phaseMap } = getComputedCycleSnapshot(false);
       renderSelectedDetail(phaseMap);
+      syncTodayBtnState();
     }
 
     function renderBanner(cycles, phaseMap, todayStr, avgCycle) {
@@ -1748,16 +1776,42 @@
         }
 
         const log = appState.logs[dStr];
-        const hasNote = log && (log.pain > 0 || (log.symptoms && log.symptoms.length > 0) || log.note || (log.mucus && log.mucus !== 'none'));
+        let dotsHtml = '';
+        if (log) {
+          const warnMucus = ['curdy', 'yellow_green', 'odor_itch'].includes(log.mucus);
+          const postCoital = Array.isArray(log.symptoms) && log.symptoms.includes('性行為後出血');
+          const hasAlert = warnMucus || postCoital;
+          const hasModPain = Number(log.pain || 0) >= 2;
+          const hasNormalRecord = (Number(log.pain || 0) === 1)
+            || (log.mucus && log.mucus !== 'none' && !warnMucus)
+            || (Array.isArray(log.symptoms) && log.symptoms.some((s) => s !== '性行為後出血'))
+            || Boolean(log.note);
+
+          if (hasNormalRecord) dotsHtml += '<i class="dot"></i>';
+          if (hasModPain) dotsHtml += '<i class="dot dot-pain"></i>';
+          if (hasAlert) dotsHtml += '<i class="dot dot-alert"></i>';
+        }
 
         cell.innerHTML = `
           <span class="day-num">${day}</span>
           <span class="day-tag">${tagText}</span>
-          <span class="day-dots">${hasNote ? '<i class="dot"></i>' : ''}</span>
+          <span class="day-dots">${dotsHtml}</span>
         `;
         frag.appendChild(cell);
       }
       grid.appendChild(frag);
+      syncTodayBtnState();
+    }
+
+    function syncTodayBtnState() {
+      const todayBtn = document.getElementById('todayBtn');
+      if (!todayBtn) return;
+      const now = new Date();
+      const todayStr = formatDateKey(now);
+      const isAlreadyToday = currentViewDate.getFullYear() === now.getFullYear()
+        && currentViewDate.getMonth() === now.getMonth()
+        && selectedDateStr === todayStr;
+      todayBtn.classList.toggle('is-current-today', isAlreadyToday);
     }
     function renderSelectedDetail(phaseMap) {
       document.getElementById('selectedDateTitle').textContent = selectedDateStr;
@@ -1837,6 +1891,41 @@
         } else {
           mucusBox.style.display = 'none';
           mucusBox.innerHTML = '';
+        }
+      }
+
+      const symBox = document.getElementById('symptomComfortBox');
+      if (symBox) {
+        const syms = Array.isArray(log?.symptoms) ? log.symptoms : new Array();
+        const tipsList = new Array();
+        let boxTitle = '🌷 舒緩建議（身體與情緒照護）';
+
+        if (syms.includes('性行為後出血')) {
+          boxTitle = '🤍 貼心觀察提醒（性行為後出血）';
+          tipsList.push('建議先暫停性行為並觀察出血量與顏色，切勿自行灌洗陰道；若持續出血或反覆發生，建議至婦產科檢查子宮頸狀況。');
+        }
+        if (syms.includes('事後避孕藥')) {
+          tipsList.push('服用事後避孕藥後幾天內可能出現點滴出血、頭暈噁心，或下次經期提早／延遲（約 1 週內屬常見荷爾蒙波動），多休息並留意下次月經報到時間即可。');
+        }
+        if (syms.includes('頭痛頭暈') || syms.includes('水腫疲勞')) {
+          tipsList.push('荷爾蒙波動與經期流失容易帶來頭暈或水腫疲憊，建議多喝溫水、減少高鹽重口味與咖啡因，適度補充鐵質與維生素 B 群並早點休息。');
+        }
+        if (syms.includes('腰痠背痛') || syms.includes('乳房脹痛')) {
+          tipsList.push('骨盆腔充血與黃體素上升易引起腰痠與胸脹，建議溫敷下背部、換穿無鋼圈寬鬆內衣，並透過溫和伸展放鬆緊繃肌肉。');
+        }
+        if (syms.includes('腸胃不適') || syms.includes('長痘痘')) {
+          tipsList.push('前列腺素與皮脂波動易造成腸胃敏感或冒痘，這幾天飲食以溫熱清淡為主，避開生冷、甜食與油炸物會舒服許多。');
+        }
+        if (syms.includes('情緒波動') || syms.includes('熬夜/時差/高壓')) {
+          tipsList.push('受荷爾蒙影響出現低落、煩躁或疲倦都是很正常的生理反應，別給自己太大壓力，泡杯溫熱花草茶、深呼吸放慢步調，好好照顧自己。');
+        }
+
+        if (tipsList.length > 0) {
+          symBox.style.display = 'block';
+          symBox.innerHTML = `<strong>${boxTitle}</strong><div style="margin-top:3px;">${tipsList.slice(0, 2).join('<br>')}</div>`;
+        } else {
+          symBox.style.display = 'none';
+          symBox.innerHTML = '';
         }
       }
 
@@ -2817,6 +2906,28 @@
         selectedDateStr = formatDateKey(now);
         renderAll();
       });
+
+      const calCardEl = document.querySelector('.calendar-card');
+      let swipeStartX = 0;
+      let swipeStartY = 0;
+      calCardEl?.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        swipeStartX = e.touches.item(0).clientX;
+        swipeStartY = e.touches.item(0).clientY;
+      }, { passive: true });
+
+      calCardEl?.addEventListener('touchend', (e) => {
+        if (!swipeStartX || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches.item(0).clientX - swipeStartX;
+        const dy = e.changedTouches.item(0).clientY - swipeStartY;
+        swipeStartX = 0;
+        swipeStartY = 0;
+        if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          const offset = dx < 0 ? 1 : -1;
+          currentViewDate = new Date(currentViewDate.getFullYear(), currentViewDate.getMonth() + offset, 1);
+          renderAll();
+        }
+      }, { passive: true });
 
       document.getElementById('quickFlowBtn').addEventListener('click', () => {
         const cur = appState.logs[selectedDateStr] || {
