@@ -24,13 +24,13 @@
       --period-text: #A84A5C;
       --period-pred-bg: #FBECEF;
       --period-pred-border: #DF9AA6;
-      --follicular-bg: #E7F0EE;
-      --follicular-text: #4F7A74;
-      --ovulation-bg: #D5ECE9;
-      --ovulation-text: #2F6F6A;
-      --ovulation-peak: #4E938D;
-      --luteal-bg: #EFE9F4;
-      --luteal-text: #6D5682;
+      --follicular-bg: #E3ECF5;
+      --follicular-text: #466885;
+      --ovulation-bg: #C6EFE6;
+      --ovulation-text: #1F6E61;
+      --ovulation-peak: #2E9B89;
+      --luteal-bg: #EFE8F6;
+      --luteal-text: #6D5485;
       --shadow-sm: 0 2px 8px rgba(61, 53, 56, 0.06);
       --shadow-lg: 0 10px 30px rgba(61, 53, 56, 0.14);
       --radius-md: 14px;
@@ -50,13 +50,13 @@
       --period-text: #F7B3C0;
       --period-pred-bg: #3A2328;
       --period-pred-border: #A85B6B;
-      --follicular-bg: #243634;
-      --follicular-text: #9CC7C0;
-      --ovulation-bg: #203F3D;
-      --ovulation-text: #85D4CC;
-      --ovulation-peak: #5FB3AB;
-      --luteal-bg: #332B3D;
-      --luteal-text: #C7B2DC;
+      --follicular-bg: #22313F;
+      --follicular-text: #97BCE0;
+      --ovulation-bg: #1B4740;
+      --ovulation-text: #7BE3D1;
+      --ovulation-peak: #45BFA9;
+      --luteal-bg: #342B40;
+      --luteal-text: #C9B2E0;
       --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
       --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.45);
     }
@@ -157,6 +157,32 @@
       font-size: 0.78rem;
       font-weight: 700;
       white-space: nowrap;
+    }
+
+    .banner-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .banner-edit-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: none;
+      background: var(--primary);
+      color: #FFF;
+      font-size: 1.05rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .banner-edit-btn:active {
+      transform: scale(0.95);
     }
 
     .calendar-card {
@@ -625,11 +651,14 @@
     </header>
 
     <section class="status-banner">
-      <div>
+      <div style="min-width: 0;">
         <div class="status-main" id="bannerMain">載入週期狀態中...</div>
         <div class="status-sub" id="bannerSub">點擊日曆任一天開始記錄經期</div>
       </div>
-      <span class="phase-pill phase-follicular" id="bannerBadge">準備就緒</span>
+      <div class="banner-right">
+        <span class="phase-pill phase-follicular" id="bannerBadge">準備就緒</span>
+        <button class="banner-edit-btn" id="openLogDrawerBtn" title="編輯當日生理紀錄" aria-label="編輯當日生理紀錄">✏️</button>
+      </div>
     </section>
 
     <section class="calendar-card">
@@ -663,8 +692,7 @@
         <strong>🌿 今日婦科照護與注意事項</strong>
         <span>請選擇日期檢視對應階段的生理變化與照護建議。</span>
       </div>
-      <div id="selectedLogSummary" style="font-size: 0.83rem; color: var(--text-sub); margin-bottom: 10px;"></div>
-      <button class="primary-btn" id="openLogDrawerBtn">✏️ 編輯當日生理紀錄</button>
+      <div id="selectedLogSummary" style="font-size: 0.83rem; color: var(--text-sub); margin-bottom: 0;"></div>
     </section>
   </div>
   <!-- 每日生理紀錄抽屜 -->
@@ -685,8 +713,8 @@
           <button type="button" class="chip" data-val="heavy">量多</button>
         </div>
         <div class="flow-guide-box">
-          <div>• <strong>點滴微量</strong>：僅護墊可見少許血絲或褐色分泌物。</div>
-          <div>• <strong>量少</strong>：日用衛生棉約 4 小時仍未滿一半（單日約 1～2 片）。</div>
+          <div>• <strong>點滴微量</strong>：僅護墊可見少許血絲或褐色分泌物（不計入正式經期首日）。</div>
+          <div>• <strong>量少</strong>：需要使用衛生棉，單日總量約 <strong>半片～2 片</strong>日用衛生棉。</div>
           <div>• <strong>量中</strong>：約 3～4 小時需更換一次濕潤的日用衛生棉（單日約 3～4 片）。</div>
           <div>• <strong>量多</strong>：約 1～2 小時即需更換夜用或加長型衛生棉（若連續多日每小時浸透或伴隨大血塊，建議就醫評估）。</div>
         </div>
@@ -950,11 +978,11 @@
       }
     };
 
-    function extractCycleHistory() {
-      const flowDays = Object.entries(appState.logs)
+        function extractCycleHistory() {
+      const realFlowDays = Object.entries(appState.logs)
         .filter((entry) => {
           const val = entry.at(1);
-          return val && val.flow && val.flow !== 'none';
+          return val && val.flow && val.flow !== 'none' && val.flow !== 'spotting';
         })
         .map((entry) => entry.at(0))
         .sort((a, b) => a.localeCompare(b));
@@ -962,7 +990,7 @@
       const detectedCycles = [];
       let currentGroup = [];
 
-      for (const dStr of flowDays) {
+      for (const dStr of realFlowDays) {
         if (currentGroup.length === 0) {
           currentGroup.push(dStr);
         } else {
@@ -978,6 +1006,15 @@
       if (currentGroup.length > 0) {
         detectedCycles.push(buildCycleObj(currentGroup));
       }
+
+      detectedCycles.forEach((c) => {
+        let nextDay = addDays(c.end, 1);
+        while (appState.logs[nextDay]?.flow === 'spotting') {
+          c.end = nextDay;
+          c.periodLength = diffDays(c.start, c.end) + 1;
+          nextDay = addDays(c.end, 1);
+        }
+      });
 
       const combined = [...appState.archivedCycles, ...detectedCycles]
         .sort((a, b) => a.start.localeCompare(b.start));
@@ -1021,8 +1058,18 @@
       return { avgCycle, avgPeriod };
     }
 
-    function buildPhaseMap(cycles, avgCycle, avgPeriod) {
+        function buildPhaseMap(cycles, avgCycle, avgPeriod) {
       const map = {};
+      const todayStr = formatDateKey(new Date());
+
+      Object.entries(appState.logs).forEach((entry) => {
+        const dStr = entry.at(0);
+        const val = entry.at(1);
+        if (val && val.flow === 'spotting') {
+          map[dStr] = { type: 'spotting' };
+        }
+      });
+
       if (cycles.length === 0) return map;
 
       cycles.forEach((c) => {
@@ -1038,12 +1085,26 @@
       });
 
       const lastCycle = cycles.at(-1);
+      const isLastCycleEnded = lastCycle.end < todayStr;
+
       let cursorStart = lastCycle.start;
       for (let i = 0; i < 6; i++) {
         const nextStart = addDays(cursorStart, avgCycle);
         const ovDay = addDays(nextStart, -14);
-        const folStart = i === 0 ? addDays(cursorStart, lastCycle.periodLength) : addDays(cursorStart, avgPeriod);
+        const folStart = i === 0 ? addDays(lastCycle.end, 1) : addDays(cursorStart, avgPeriod);
         fillInterCyclePhases(map, folStart, ovDay, nextStart);
+
+        if (!(i === 0 && isLastCycleEnded)) {
+          let cur = folStart;
+          let guard = 0;
+          while (cur < nextStart && guard < 90) {
+            if (map[cur] && map[cur].type !== 'period' && map[cur].type !== 'spotting') {
+              map[cur].hideLabel = true;
+            }
+            cur = addDays(cur, 1);
+            guard++;
+          }
+        }
 
         for (let p = 0; p < avgPeriod; p++) {
           const pDate = addDays(nextStart, p);
@@ -1150,13 +1211,20 @@
         const pInfo = phaseMap[dStr];
         let tagText = '';
         if (pInfo) {
-          cell.classList.add(pInfo.isPeak ? 'phase-ovulation-peak' : PHASE_CARE_GUIDE[pInfo.type].css);
-          if (pInfo.type === 'period') tagText = `經D${pInfo.dayNum}`;
-          else if (pInfo.type === 'periodPred') tagText = `預D${pInfo.dayNum}`;
-          else if (pInfo.isPeak) tagText = '排卵日';
-          else if (pInfo.type === 'ovulation') tagText = '易孕期';
-          else if (pInfo.type === 'luteal') tagText = '黃體期';
-          else if (pInfo.type === 'follicular') tagText = '濾泡期';
+          if (pInfo.type === 'spotting') {
+            cell.classList.add('phase-period-pred');
+            tagText = '點滴';
+          } else {
+            cell.classList.add(pInfo.isPeak ? 'phase-ovulation-peak' : PHASE_CARE_GUIDE[pInfo.type].css);
+            if (pInfo.type === 'period') tagText = `經D${pInfo.dayNum}`;
+            else if (pInfo.type === 'periodPred') tagText = `預D${pInfo.dayNum}`;
+            else if (!pInfo.hideLabel) {
+              if (pInfo.isPeak) tagText = '排卵日';
+              else if (pInfo.type === 'ovulation') tagText = '易孕期';
+              else if (pInfo.type === 'luteal') tagText = '黃體期';
+              else if (pInfo.type === 'follicular') tagText = '濾泡期';
+            }
+          }
         }
 
         const log = appState.logs[dStr];
@@ -1177,7 +1245,8 @@
     function renderSelectedDetail(phaseMap) {
       document.getElementById('selectedDateTitle').textContent = selectedDateStr;
       const pInfo = phaseMap[selectedDateStr];
-      const guide = PHASE_CARE_GUIDE[pInfo?.type || 'follicular'];
+      const guideKey = (!pInfo || pInfo.type === 'spotting') ? 'follicular' : pInfo.type;
+      const guide = PHASE_CARE_GUIDE[guideKey];
 
       const tagEl = document.getElementById('selectedPhaseTag');
       tagEl.textContent = pInfo?.isPeak ? '排卵高峰日' : guide.label;
@@ -1825,40 +1894,54 @@
 
     async function forceCleanUpdate() {
       const btn = document.getElementById('forceUpdateBtn');
+      const defaultLabel = '🔄 強制檢查更新(清除快取重載)';
       if (btn) {
         btn.disabled = true;
-        btn.textContent = '⏳ 正在檢查版本並清除快取...';
+        btn.textContent = '⏳ 正在檢查遠端版本...';
       }
-      showToast('🔄 正在檢查遠端版本並清除快取...', 3000);
 
-      let noticeType = 'latest';
       try {
         const baseFile = './index.html';
         const oldHash = localStorage.getItem(STORAGE_KEYS.APP_HASH);
         const getRes = await fetch(`${baseFile}?nocache=${Date.now()}`, { cache: 'no-store' });
-        if (getRes.ok) {
-          const htmlText = await getRes.text();
-          const newHash = await sha256Hex(htmlText);
-          const etag = getRes.headers.get('ETag') || '';
-          const lastMod = getRes.headers.get('Last-Modified') || '';
-          const contentLen = getRes.headers.get('Content-Length') || '';
-          localStorage.setItem(STORAGE_KEYS.REMOTE_SIG, `${etag}|${lastMod}|${contentLen}`);
-          localStorage.setItem(STORAGE_KEYS.APP_HASH, newHash);
-          if (oldHash && newHash !== oldHash) {
-            noticeType = 'updated';
-          }
-        } else {
-          noticeType = 'offline';
+        if (!getRes.ok) {
+          showToast('⚠️ 無法連線伺服器，無須清除快取', 3500);
+          return;
         }
-      } catch (err) {
-        noticeType = 'offline';
-      }
 
-      sessionStorage.setItem('lunacare_reload_notice', noticeType);
-      await clearSwAndCaches();
-      setTimeout(() => {
-        window.location.reload();
-      }, 600);
+        const htmlText = await getRes.text();
+        const newHash = await sha256Hex(htmlText);
+        const etag = getRes.headers.get('ETag') || '';
+        const lastMod = getRes.headers.get('Last-Modified') || '';
+        const contentLen = getRes.headers.get('Content-Length') || '';
+        localStorage.setItem(STORAGE_KEYS.REMOTE_SIG, `${etag}|${lastMod}|${contentLen}`);
+
+        if (!oldHash) {
+          localStorage.setItem(STORAGE_KEYS.APP_HASH, newHash);
+          showToast('✅ 目前已是最新版本，無須更新', 3500);
+          return;
+        }
+
+        if (newHash === oldHash) {
+          showToast('✅ 目前已是最新版本，無須更新', 3500);
+          return;
+        }
+
+        localStorage.setItem(STORAGE_KEYS.APP_HASH, newHash);
+        sessionStorage.setItem('lunacare_reload_notice', 'updated');
+        showToast('🎉 發現新版本，正在清除快取並更新...', 3000);
+        await clearSwAndCaches();
+        setTimeout(() => {
+          window.location.reload();
+        }, 600);
+      } catch (err) {
+        showToast('⚠️ 目前離線或連線異常，無法檢查更新', 3500);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = defaultLabel;
+        }
+      }
     }
 
     function applyTheme() {
@@ -1994,10 +2077,6 @@
         sessionStorage.removeItem('lunacare_reload_notice');
         if (reloadNotice === 'updated') {
           showToast('🎉 已抓到新版本並更新完成！', 4000);
-        } else if (reloadNotice === 'offline') {
-          showToast('⚠️ 已清除快取重載（目前離線，無法連線比對遠端版本）', 4000);
-        } else {
-          showToast('✅ 目前已是最新版本（已完成快取清除重載）', 3500);
         }
       } else {
         checkSmartUpdate(false);
