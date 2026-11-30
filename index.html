@@ -1712,12 +1712,6 @@
       const grid = document.getElementById('daysGrid');
       grid.innerHTML = '';
 
-      for (let i = 0; i < firstWeekday; i++) {
-        const empty = document.createElement('div');
-        empty.className = 'day-cell empty';
-        grid.appendChild(empty);
-      }
-
       const frag = document.createDocumentFragment();
 
       for (let i = 0; i < firstWeekday; i++) {
