@@ -580,6 +580,34 @@
       border-bottom: 1px solid var(--border-color);
     }
 
+    .drawer-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      padding: 4px;
+      background: var(--bg-soft);
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    .drawer-tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .drawer-tab-btn.active {
+      background: var(--bg-card);
+      color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+
     .drawer-title {
       font-size: 1.08rem;
       font-weight: 700;
@@ -860,49 +888,58 @@
         <button type="button" class="close-btn" data-close="logDrawer" title="關閉" aria-label="關閉">✕</button>
       </div>
 
-      <div class="form-group">
-        <label class="form-label">🩸 經期狀態與經血量（再點一次可取消）</label>
-        <div class="chip-group" id="flowChips">
-          <button type="button" class="chip" data-val="spotting">點滴微量</button>
-          <button type="button" class="chip" data-val="light">量少</button>
-          <button type="button" class="chip" data-val="medium">量中</button>
-          <button type="button" class="chip" data-val="heavy">量多</button>
+      <div class="drawer-tabs">
+        <button type="button" class="drawer-tab-btn active" id="tabPeriodBtn" data-tab="period">🩸 經期與痛經</button>
+        <button type="button" class="drawer-tab-btn" id="tabMucusBtn" data-tab="mucus">💧 分泌物觀察</button>
+      </div>
+
+      <div id="logTabPeriodPane">
+        <div class="form-group">
+          <label class="form-label">🩸 經期狀態與經血量（再點一次可取消）</label>
+          <div class="chip-group" id="flowChips">
+            <button type="button" class="chip" data-val="spotting">點滴微量</button>
+            <button type="button" class="chip" data-val="light">量少</button>
+            <button type="button" class="chip" data-val="medium">量中</button>
+            <button type="button" class="chip" data-val="heavy">量多</button>
+          </div>
+          <div class="flow-guide-box">
+            <div>• <strong>點滴微量</strong>：僅護墊可見少許血絲或褐色分泌物（不計入正式經期首日）。</div>
+            <div>• <strong>量少</strong>：需要使用衛生棉，單日總量約 <strong>半片～2 片</strong>日用衛生棉。</div>
+            <div>• <strong>量中</strong>：約 3～4 小時需更換一次濕潤的日用衛生棉（單日約 3～4 片）。</div>
+            <div>• <strong>量多</strong>：約 1～2 小時即需更換夜用或加長型衛生棉（若連續多日每小時浸透或伴隨大血塊，建議就醫評估）。</div>
+          </div>
+          <div style="margin-top: 10px;">
+            <button type="button" class="chip" id="periodEndToggleChip" style="width: 100%; padding: 9px 12px; border-radius: 12px;">🏁 標記為本次經期結束日（最後一天）</button>
+          </div>
         </div>
-        <div class="flow-guide-box">
-          <div>• <strong>點滴微量</strong>：僅護墊可見少許血絲或褐色分泌物（不計入正式經期首日）。</div>
-          <div>• <strong>量少</strong>：需要使用衛生棉，單日總量約 <strong>半片～2 片</strong>日用衛生棉。</div>
-          <div>• <strong>量中</strong>：約 3～4 小時需更換一次濕潤的日用衛生棉（單日約 3～4 片）。</div>
-          <div>• <strong>量多</strong>：約 1～2 小時即需更換夜用或加長型衛生棉（若連續多日每小時浸透或伴隨大血塊，建議就醫評估）。</div>
-        </div>
-        <div style="margin-top: 10px;">
-          <button type="button" class="chip" id="periodEndToggleChip" style="width: 100%; padding: 9px 12px; border-radius: 12px;">🏁 標記為本次經期結束日（最後一天）</button>
+
+        <div class="form-group">
+          <label class="form-label">⚡ 痛經／下腹不適程度（再點一次可取消）</label>
+          <div class="chip-group" id="painChips">
+            <button type="button" class="chip" data-val="1">輕微悶痛</button>
+            <button type="button" class="chip" data-val="2">中度疼痛</button>
+            <button type="button" class="chip" data-val="3">劇烈疼痛</button>
+          </div>
         </div>
       </div>
 
-      <div class="form-group">
-        <label class="form-label">⚡ 痛經／下腹不適程度（再點一次可取消）</label>
-        <div class="chip-group" id="painChips">
-          <button type="button" class="chip" data-val="1">輕微悶痛</button>
-          <button type="button" class="chip" data-val="2">中度疼痛</button>
-          <button type="button" class="chip" data-val="3">劇烈疼痛</button>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label">💧 分泌物觀察與異常警訊（再點一次可取消）</label>
-        <div class="chip-group" id="mucusChips">
-          <button type="button" class="chip" data-val="creamy">乳白色濃稠</button>
-          <button type="button" class="chip" data-val="eggwhite">透明蛋清拉絲</button>
-          <button type="button" class="chip" data-val="watery">水狀濕潤</button>
-          <button type="button" class="chip" data-val="curdy">⚠️ 白色豆腐渣狀</button>
-          <button type="button" class="chip" data-val="yellow_green">⚠️ 黃綠色/泡沫狀</button>
-          <button type="button" class="chip" data-val="odor_itch">⚠️ 魚腥異味/搔癢</button>
-        </div>
-        <div class="flow-guide-box">
-          <div>• <strong>乳白色濃稠</strong>：排卵後黃體期常見，無異味、無搔癢屬正常現象。</div>
-          <div>• <strong>透明蛋清拉絲</strong>：排卵期雌激素高峰表現，清澈可拉絲，代表受孕力最高窗口。</div>
-          <div>• <strong>水狀濕潤</strong>：排卵前後常見，無色無臭屬正常生理變化。</div>
-          <div>• <strong>⚠️ 異常警訊</strong>：若呈豆腐渣狀（常見念珠菌）、黃綠色泡沫（常見滴蟲）或灰白魚腥味伴隨外陰搔癢灼熱，建議至婦產科檢查，切勿自行灌洗陰道。</div>
+      <div id="logTabMucusPane" style="display: none;">
+        <div class="form-group">
+          <label class="form-label">💧 分泌物觀察與異常警訊（再點一次可取消）</label>
+          <div class="chip-group" id="mucusChips">
+            <button type="button" class="chip" data-val="creamy">乳白色濃稠</button>
+            <button type="button" class="chip" data-val="eggwhite">透明蛋清拉絲</button>
+            <button type="button" class="chip" data-val="watery">水狀濕潤</button>
+            <button type="button" class="chip" data-val="curdy">⚠️ 白色豆腐渣狀</button>
+            <button type="button" class="chip" data-val="yellow_green">⚠️ 黃綠色/泡沫狀</button>
+            <button type="button" class="chip" data-val="odor_itch">⚠️ 魚腥異味/搔癢</button>
+          </div>
+          <div class="flow-guide-box">
+            <div>• <strong>乳白色濃稠</strong>：排卵後黃體期常見，無異味、無搔癢屬正常現象。</div>
+            <div>• <strong>透明蛋清拉絲</strong>：排卵期雌激素高峰表現，清澈可拉絲，代表受孕力最高窗口。</div>
+            <div>• <strong>水狀濕潤</strong>：排卵前後常見，無色無臭屬正常生理變化。</div>
+            <div>• <strong>⚠️ 異常警訊</strong>：若呈豆腐渣狀（常見念珠菌）、黃綠色泡沫（常見滴蟲）或灰白魚腥味伴隨外陰搔癢灼熱，建議至婦產科檢查，切勿自行灌洗陰道。</div>
+          </div>
         </div>
       </div>
 
@@ -1129,6 +1166,11 @@
     function setDrawerOpen(drawerId, isOpen) {
       const el = document.getElementById(drawerId);
       if (!el) return;
+      if (isOpen) {
+        document.querySelectorAll('.drawer-backdrop.open').forEach((other) => {
+          if (other.id !== drawerId) other.classList.remove('open');
+        });
+      }
       el.classList.toggle('open', isOpen);
       const anyOpen = document.querySelector('.drawer-backdrop.open') !== null;
       document.body.classList.toggle('modal-open', anyOpen);
@@ -1847,9 +1889,22 @@
       }
     }
 
+    function switchLogTab(tabName) {
+      const isPeriodTab = tabName === 'period';
+      const periodBtn = document.getElementById('tabPeriodBtn');
+      const mucusBtn = document.getElementById('tabMucusBtn');
+      const periodPane = document.getElementById('logTabPeriodPane');
+      const mucusPane = document.getElementById('logTabMucusPane');
+
+      if (periodBtn) periodBtn.classList.toggle('active', isPeriodTab);
+      if (mucusBtn) mucusBtn.classList.toggle('active', !isPeriodTab);
+      if (periodPane) periodPane.style.display = isPeriodTab ? 'block' : 'none';
+      if (mucusPane) mucusPane.style.display = isPeriodTab ? 'none' : 'block';
+    }
+
     function openLogDrawer() {
       document.getElementById('logDrawerTitle').textContent = `紀錄 ${selectedDateStr}`;
-      const log = appState.logs[selectedDateStr] || { flow: 'none', pain: 0, mucus: 'none', symptoms: [], note: '' };
+      const log = appState.logs[selectedDateStr] || { flow: 'none', pain: 0, mucus: 'none', symptoms: new Array(), note: '' };
 
       setSingleChip('flowChips', log.flow || 'none');
       setSingleChip('painChips', String(log.pain || 0));
@@ -1860,6 +1915,19 @@
         btn.classList.toggle('active', (log.symptoms || []).includes(btn.dataset.sym));
       });
       document.getElementById('noteInput').value = log.note || '';
+
+      const cycles = extractCycleHistory();
+      const { avgCycle, avgPeriod } = getCycleMetrics(cycles);
+      const phaseMap = buildPhaseMap(cycles, avgCycle, avgPeriod);
+      const dayPhaseType = phaseMap[selectedDateStr]?.type;
+
+      const isPeriodContext = dayPhaseType === 'period'
+        || dayPhaseType === 'periodPred'
+        || (log.flow && log.flow !== 'none')
+        || Boolean(log.isPeriodEnd)
+        || Number(log.pain || 0) > 0;
+
+      switchLogTab(isPeriodContext ? 'period' : 'mucus');
       setDrawerOpen('logDrawer', true);
     }
 
@@ -2847,7 +2915,10 @@
         saveAll();
         renderAll();
       });
-      document.getElementById('clearLogBtn').addEventListener('click', () => {
+      document.getElementById('tabPeriodBtn')?.addEventListener('click', () => switchLogTab('period'));
+      document.getElementById('tabMucusBtn')?.addEventListener('click', () => switchLogTab('mucus'));
+
+      document.getElementById('clearLogBtn')?.addEventListener('click', () => {
         delete appState.logs[selectedDateStr];
         saveAll();
         setDrawerOpen('logDrawer', false);
@@ -2855,11 +2926,15 @@
         showToast('🗑️ 已清除當日紀錄');
       });
 
-      document.getElementById('openStatsBtn').addEventListener('click', openStatsDrawer);
-      document.getElementById('exportCsvBtn').addEventListener('click', exportCyclesCsv);
-      document.getElementById('exportTxtBtn').addEventListener('click', exportCyclesTxt);
+      document.getElementById('openStatsBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openStatsDrawer();
+      });
+      document.getElementById('exportCsvBtn')?.addEventListener('click', exportCyclesCsv);
+      document.getElementById('exportTxtBtn')?.addEventListener('click', exportCyclesTxt);
 
-      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+      document.getElementById('openSettingsBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
         updateStorageMetric();
         updatePatternUI();
         setDrawerOpen('settingsDrawer', true);
