@@ -9,7 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>LunaCare 經期與生理週期日誌</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%239E7B8F'/%3E%3Cpath d='M40 16c-9 0-16 7-16 16s7 16 16 16c3 0 5-1 8-2-3 5-8 8-15 8-9 0-17-8-17-17s8-17 17-17c7 0 12 3 15 8-3-1-5-2-8-2z' fill='%23FAF8F6'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <style>
     :root {
       --bg-main: #FAF8F6;
@@ -159,30 +160,67 @@
       white-space: nowrap;
     }
 
-    .banner-right {
+    .care-right-tools {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
     }
 
-    .banner-edit-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 12px;
-      border: none;
-      background: var(--primary);
-      color: #FFF;
-      font-size: 1.05rem;
+    .quick-tool-btn {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 3px;
       cursor: pointer;
-      box-shadow: var(--shadow-sm);
+      transition: all 0.15s ease;
     }
 
-    .banner-edit-btn:active {
-      transform: scale(0.95);
+    .quick-tool-btn.active-flow {
+      background: var(--period-bg);
+      color: var(--period-text);
+      border-color: var(--period-pred-border);
+    }
+
+    .quick-tool-btn.active-end {
+      background: var(--primary);
+      color: #FFF;
+      border-color: var(--primary);
+    }
+
+    .quick-tool-btn:active {
+      transform: scale(0.94);
+    }
+
+    .marquee-wrap {
+      margin-top: 10px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--bg-soft);
+      overflow: hidden;
+      white-space: nowrap;
+      display: none;
+    }
+
+    .marquee-track {
+      display: inline-block;
+      padding-left: 100%;
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      animation: slowMarquee 22s linear infinite;
+    }
+
+    @keyframes slowMarquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
     }
 
     .calendar-card {
@@ -708,12 +746,9 @@
     <section class="status-banner">
       <div style="min-width: 0;">
         <div class="status-main" id="bannerMain">載入週期狀態中...</div>
-        <div class="status-sub" id="bannerSub">點擊日曆任一天開始記錄經期</div>
+        <div class="status-sub" id="bannerSub">長按日曆日期可開啟完整紀錄抽屜</div>
       </div>
-      <div class="banner-right">
-        <span class="phase-pill phase-follicular" id="bannerBadge">準備就緒</span>
-        <button class="banner-edit-btn" id="openLogDrawerBtn" title="編輯當日生理紀錄" aria-label="編輯當日生理紀錄">✏️</button>
-      </div>
+      <span class="phase-pill phase-follicular" id="bannerBadge">準備就緒</span>
     </section>
 
     <section class="calendar-card">
@@ -736,12 +771,19 @@
         <span class="legend-item"><i class="legend-swatch phase-ovulation"></i>排卵期</span>
         <span class="legend-item"><i class="legend-swatch phase-luteal"></i>黃體期</span>
       </div>
+      <div class="marquee-wrap" id="calMarqueeWrap">
+        <div class="marquee-track" id="calMarqueeText">💡 長按日曆任一日期可編輯詳細症狀 ｜ 🩸 點選照護卡右上角血量圖示可依序切換「少 → 中 → 多 → 取消」，按 🏁 可標記經期結束</div>
+      </div>
     </section>
 
     <section class="care-card">
       <div class="care-header">
         <div class="care-date" id="selectedDateTitle">2026-11-30</div>
-        <span class="phase-pill" id="selectedPhaseTag">濾泡期</span>
+        <div class="care-right-tools">
+          <span class="phase-pill" id="selectedPhaseTag">濾泡期</span>
+          <button type="button" class="quick-tool-btn" id="quickFlowBtn" title="點選依序切換：少 → 中 → 多 → 取消">🩸</button>
+          <button type="button" class="quick-tool-btn" id="quickEndBtn" title="標記為本次經期結束日">🏁</button>
+        </div>
       </div>
       <div class="care-tips" id="selectedCareTips">
         <strong>🌿 今日婦科照護與注意事項</strong>
@@ -809,6 +851,8 @@
           <button type="button" class="chip" data-sym="情緒波動">情緒波動</button>
           <button type="button" class="chip" data-sym="長痘痘">長痘痘</button>
           <button type="button" class="chip" data-sym="腸胃不適">腸胃不適</button>
+          <button type="button" class="chip" data-sym="服用止痛藥">服用止痛藥</button>
+          <button type="button" class="chip" data-sym="熱敷緩解">熱敷緩解</button>
         </div>
       </div>
 
@@ -855,13 +899,19 @@
       </div>
 
       <div class="chart-card">
-        <div class="chart-title"><span>🩸 經血量與痛經比例分布</span></div>
-        <div style="font-size:0.75rem; color:var(--text-sub);">經血量分布（臨床參考：21～35天週期、單次經期2～7天）</div>
-        <div class="dist-bar-wrap" id="flowDistBar"></div>
-        <div class="dist-labels" id="flowDistLabels"></div>
-        <div style="font-size:0.75rem; color:var(--text-sub); margin-top:10px;">痛經程度分布</div>
-        <div class="dist-bar-wrap" id="painDistBar"></div>
-        <div class="dist-labels" id="painDistLabels"></div>
+        <div class="chart-title"><span>🩺 婦科臨床指標評估（近 6 次週期）</span></div>
+        <div id="clinicalSummaryBox" style="font-size:0.78rem; color:var(--text-sub); line-height:1.55;"></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">
+          <span>📊 經期 D1～D7 典型血量與痛經型態</span>
+          <span class="chart-legend">
+            <span><i class="dist-dot" style="background:#C96A7D;"></i>血量</span>
+            <span><i class="dist-dot" style="background:#E09F3E;"></i>痛經</span>
+          </span>
+        </div>
+        <div id="dailyPatternChart" style="width:100%;"></div>
       </div>
 
       <div class="form-group">
@@ -888,7 +938,7 @@
 
       <div class="form-group">
         <label class="form-label">🔒 螢幕九宮格手勢鎖（本機隱私保護）</label>
-        <div id="patternStatusText" style="font-size: 0.82rem; color: var(--text-sub); margin-bottom: 6px;">目前狀態：未啟用</div>
+        <div id="patternStatusText" style="font-size: 0.82rem; color: var(--text-sub); margin-bottom: 6px;">目前狀態：未啟用（建議啟用後匯出 JSON 備份以防忘記）</div>
         <button class="secondary-btn" id="setupPatternBtn" style="margin-top:0;">✏️ 設定／變更解鎖手勢</button>
         <button class="secondary-btn danger-btn" id="removePatternBtn" style="display:none;">🔓 關閉手勢鎖</button>
       </div>
@@ -913,12 +963,13 @@
       <div class="form-group">
         <label class="form-label">🚀 版本檢查與快取維護</label>
         <button class="primary-btn" id="forceUpdateBtn">🔄 強制檢查更新(清除快取重載)</button>
-        <div class="version-footer" id="versionStatusText">版本:v1.2 | 已用 0.0 KB (0.0%)</div>
+        <div class="version-footer" id="versionStatusText">版本:v1.3 | 已用 0.0 KB (0.0%)</div>
       </div>
     </div>
   </div>
   <script>
-    const APP_VERSION = 'v1.2';
+    const APP_VERSION = 'v1.3';
+    const CURRENT_SCHEMA_VERSION = 2;
     const STORAGE_KEYS = {
       DATA: 'lunacare_data',
       REMOTE_SIG: 'lunacare_remote_sig',
@@ -929,11 +980,12 @@
     const LS_LIMIT_BYTES = 5 * 1024 * 1024;
 
     const defaultState = {
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       theme: 'light',
       defaultCycleLen: 28,
       defaultPeriodLen: 5,
       logs: {},
-      archivedCycles: []
+      archivedCycles: new Array()
     };
 
     let appState = loadState();
@@ -941,20 +993,32 @@
     let selectedDateStr = formatDateKey(new Date());
     let lastBackgroundTime = 0;
 
+    function migrateState(rawObj) {
+      const base = {
+        schemaVersion: CURRENT_SCHEMA_VERSION,
+        theme: rawObj?.theme === 'dark' ? 'dark' : 'light',
+        defaultCycleLen: Number(rawObj?.defaultCycleLen) || 28,
+        defaultPeriodLen: Number(rawObj?.defaultPeriodLen) || 5,
+        logs: rawObj?.logs && typeof rawObj.logs === 'object' ? rawObj.logs : {},
+        archivedCycles: Array.isArray(rawObj?.archivedCycles) ? rawObj.archivedCycles : new Array()
+      };
+      Object.keys(base.logs).forEach((k) => {
+        const item = base.logs[k];
+        if (item && typeof item === 'object') {
+          if (typeof item.isPeriodEnd !== 'boolean') item.isPeriodEnd = false;
+          if (!Array.isArray(item.symptoms)) item.symptoms = new Array();
+        }
+      });
+      return base;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEYS.DATA);
-        if (!raw) return { ...defaultState };
-        const parsed = JSON.parse(raw);
-        return {
-          theme: parsed.theme || 'light',
-          defaultCycleLen: Number(parsed.defaultCycleLen) || 28,
-          defaultPeriodLen: Number(parsed.defaultPeriodLen) || 5,
-          logs: parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {},
-          archivedCycles: Array.isArray(parsed.archivedCycles) ? parsed.archivedCycles : []
-        };
+        if (!raw) return migrateState(defaultState);
+        return migrateState(JSON.parse(raw));
       } catch (e) {
-        return { ...defaultState };
+        return migrateState(defaultState);
       }
     }
 
@@ -1010,7 +1074,7 @@
 
     function parseDateKey(str) {
       const parts = str.split('-').map(Number);
-      return new Date(parts.at(0), parts.at(1) - 1, parts.at(2));
+      return new Date(parts.at(0), parts.at(1) - 1, parts.at(2), 12, 0, 0);
     }
 
     function addDays(dateStr, days) {
@@ -1113,7 +1177,6 @@
         detectedCycles.push(buildCycleObj(currentGroup));
       }
 
-      const estBaseLen = getMergeGapLimit();
       detectedCycles.forEach((c, idx) => {
         const isNotLatest = idx < detectedCycles.length - 1;
         if (!c.explicitEnd) {
@@ -1132,10 +1195,27 @@
         if (!c.explicitEnd && isNotLatest && c.periodLength >= 2) {
           c.explicitEnd = true;
         }
-        if (!c.explicitEnd && c.periodLength < estBaseLen) {
+      });
+
+      const finishedPool = [
+        ...appState.archivedCycles,
+        ...detectedCycles.filter((c) => c.explicitEnd)
+      ].sort((a, b) => a.start.localeCompare(b.start));
+
+      const validFinishedLens = finishedPool
+        .slice(-6)
+        .map((c) => c.periodLength)
+        .filter((p) => p >= 1 && p <= 14);
+
+      const histAvgPeriod = validFinishedLens.length > 0
+        ? Math.round(validFinishedLens.reduce((a, b) => a + b, 0) / validFinishedLens.length)
+        : appState.defaultPeriodLen;
+
+      detectedCycles.forEach((c) => {
+        if (!c.explicitEnd && c.periodLength < histAvgPeriod) {
           c.isEstimatedEnd = true;
-          c.end = addDays(c.start, estBaseLen - 1);
-          c.periodLength = estBaseLen;
+          c.end = addDays(c.start, histAvgPeriod - 1);
+          c.periodLength = histAvgPeriod;
         }
       });
 
@@ -1318,11 +1398,25 @@
           subEl.textContent = `預計下次開始日：${nextPred}`;
         } else if (remain === 0) {
           mainEl.textContent = '預計今日經期報到';
-          subEl.textContent = '若已來潮請點擊下方紀錄經血量';
+          subEl.textContent = '若已來潮可點照護卡右上角 🩸 快速登記';
         } else {
           mainEl.textContent = `經期已延遲 ${Math.abs(remain)} 天`;
           subEl.textContent = `原預計 ${nextPred}｜壓力或作息可能影響排卵`;
         }
+      }
+
+      const marqueeEl = document.getElementById('calMarqueeWrap');
+      if (marqueeEl) {
+        let showMarquee = false;
+        if (todayPhase?.type === 'period' || todayPhase?.type === 'periodPred') {
+          showMarquee = true;
+        } else if (cycles.length > 0) {
+          const nextPred = addDays(cycles.at(-1).start, avgCycle);
+          if (Math.abs(diffDays(todayStr, nextPred)) <= 5) {
+            showMarquee = true;
+          }
+        }
+        marqueeEl.style.display = showMarquee ? 'block' : 'none';
       }
     }
 
@@ -1376,10 +1470,57 @@
           <span class="day-tag">${tagText}</span>
           <span class="day-dots">${hasNote ? '<i class="dot"></i>' : ''}</span>
         `;
+
+        let pressTimer = null;
+        let isLongPress = false;
+
+        cell.addEventListener('pointerdown', (e) => {
+          if (e.button && e.button !== 0) return;
+          isLongPress = false;
+          pressTimer = setTimeout(() => {
+            isLongPress = true;
+            selectedDateStr = dStr;
+            renderAll();
+            openLogDrawer();
+          }, 450);
+        });
+
+        cell.addEventListener('pointermove', () => {
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+        });
+
+        cell.addEventListener('pointerup', () => {
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+        });
+
+        cell.addEventListener('pointercancel', () => {
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+        });
+
         cell.addEventListener('click', () => {
+          if (isLongPress) {
+            isLongPress = false;
+            return;
+          }
           selectedDateStr = dStr;
           renderAll();
         });
+
+        cell.addEventListener('dblclick', () => {
+          selectedDateStr = dStr;
+          renderAll();
+          openLogDrawer();
+        });
+
         grid.appendChild(cell);
       }
     }
@@ -1399,15 +1540,31 @@
       `;
 
       const log = appState.logs[selectedDateStr];
+      const qFlowBtn = document.getElementById('quickFlowBtn');
+      const qEndBtn = document.getElementById('quickEndBtn');
+      const shortFlowLabel = { light: '🩸 少', medium: '🩸 中', heavy: '🩸 大', spotting: '🩸 微' };
+
+      if (qFlowBtn) {
+        const f = log?.flow || 'none';
+        qFlowBtn.textContent = shortFlowLabel[f] || '🩸';
+        qFlowBtn.classList.toggle('active-flow', f !== 'none');
+      }
+      if (qEndBtn) {
+        const isEnd = Boolean(log?.isPeriodEnd);
+        qEndBtn.textContent = isEnd ? '🏁 已結束' : '🏁';
+        qEndBtn.classList.toggle('active-end', isEnd);
+      }
+
       const summaryEl = document.getElementById('selectedLogSummary');
       if (!log) {
-        summaryEl.textContent = '尚無當日健康紀錄。';
+        summaryEl.textContent = '尚無當日健康紀錄（長按日曆日期可編輯細節）。';
       } else {
         const flowMap = { none: '無經血', spotting: '點滴微量', light: '量少', medium: '量中', heavy: '量多' };
         const painMap = ['無不適', '輕微悶痛', '中度疼痛', '劇烈疼痛'];
-        const mucusMap = { none: '', creamy: '乳白分泌物', eggwhite: '蛋清拉絲分泌物', watery: '水狀分泌物' };
-        const parts = [];
+        const mucusMap = { none: '', creamy: '乳白色濃稠', eggwhite: '透明蛋清拉絲', watery: '水狀濕潤' };
+        const parts = new Array();
         if (log.flow && log.flow !== 'none') parts.push(`經血：${flowMap[log.flow]}`);
+        if (log.isPeriodEnd) parts.push('本次經期結束日');
         if (log.pain > 0) parts.push(`痛經：${painMap[log.pain]}`);
         if (log.mucus && log.mucus !== 'none') parts.push(`分泌物：${mucusMap[log.mucus]}`);
         if (log.symptoms?.length) parts.push(`症狀：${log.symptoms.join('、')}`);
@@ -1514,6 +1671,8 @@
 
     function renderMedicalCharts(cycles) {
       const chartBox = document.getElementById('trendChartContainer');
+      const summaryEl = document.getElementById('clinicalSummaryBox');
+      const patternEl = document.getElementById('dailyPatternChart');
       const recent = cycles.slice(-8);
 
       if (recent.length === 0) {
@@ -1581,31 +1740,78 @@
         `;
       }
 
-      const flowCounts = { spotting: 0, light: 0, medium: 0, heavy: 0 };
-      const painCounts = { p0: 0, p1: 0, p2: 0, p3: 0 };
+      const lastSix = cycles.slice(-6);
+      const validCycleLens = lastSix.map((c) => c.cycleLength).filter((v) => v && v >= 15 && v <= 65);
+      const minC = validCycleLens.length ? Math.min(...validCycleLens) : null;
+      const maxC = validCycleLens.length ? Math.max(...validCycleLens) : null;
+      const spreadText = minC !== null ? `${minC}～${maxC} 天（落差 ${maxC - minC} 天）` : '資料不足';
 
-      Object.values(appState.logs).forEach((log) => {
-        if (!log) return;
-        if (log.flow && log.flow !== 'none' && Object.hasOwn(flowCounts, log.flow)) {
-          flowCounts[log.flow]++;
-          const pKey = 'p' + (Number(log.pain) || 0);
-          if (Object.hasOwn(painCounts, pKey)) painCounts[pKey]++;
+      const flowScore = { spotting: 1, light: 2, medium: 3, heavy: 4 };
+      const dayFlowSum = new Array(7).fill(0);
+      const dayPainSum = new Array(7).fill(0);
+      const daySampleCnt = new Array(7).fill(0);
+
+      let heavyDaysTotal = 0;
+      let moderatePlusPainDays = 0;
+      let clotCount = 0;
+      let medUseCount = 0;
+
+      lastSix.forEach((c) => {
+        const span = Math.min(c.periodLength, 7);
+        for (let d = 0; d < span; d++) {
+          const ds = addDays(c.start, d);
+          const lg = appState.logs[ds];
+          if (!lg) continue;
+          daySampleCnt[d]++;
+          if (lg.flow && lg.flow !== 'none') {
+            dayFlowSum[d] += flowScore[lg.flow] || 0;
+            if (lg.flow === 'heavy') heavyDaysTotal++;
+          }
+          const pVal = Number(lg.pain || 0);
+          dayPainSum[d] += pVal;
+          if (pVal >= 2) moderatePlusPainDays++;
+          if (Array.isArray(lg.symptoms)) {
+            if (lg.symptoms.includes('血塊')) clotCount++;
+            if (lg.symptoms.includes('服用止痛藥')) medUseCount++;
+          }
         }
       });
 
-      renderDistBar('flowDistBar', 'flowDistLabels', [
-        { label: '點滴', count: flowCounts.spotting, color: '#E8B4BC' },
-        { label: '量少', count: flowCounts.light, color: '#DF9AA6' },
-        { label: '量中', count: flowCounts.medium, color: '#C96A7D' },
-        { label: '量多', count: flowCounts.heavy, color: '#8E354A' }
-      ]);
+      const cycleCntForAvg = Math.max(lastSix.length, 1);
+      const avgHeavyPerCycle = (heavyDaysTotal / cycleCntForAvg).toFixed(1);
 
-      renderDistBar('painDistBar', 'painDistLabels', [
-        { label: '無不適', count: painCounts.p0 || 0, color: '#A3B8B0' },
-        { label: '輕微', count: painCounts.p1 || 0, color: '#E6C27A' },
-        { label: '中度', count: painCounts.p2 || 0, color: '#DF8B68' },
-        { label: '劇烈', count: painCounts.p3 || 0, color: '#B84A4A' }
-      ]);
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <div>• <strong>週期波動範圍</strong>：${spreadText}（臨床參考：21～35 天，落差 ≤ 7～9 天較規律）</div>
+          <div>• <strong>單次平均量多天數</strong>：${avgHeavyPerCycle} 天（臨床參考：通常 ≤ 2 天；累計血塊 ${clotCount} 天）</div>
+          <div>• <strong>中度以上痛經天數</strong>：近 ${lastSix.length} 次共 ${moderatePlusPainDays} 天（止痛藥紀錄 ${medUseCount} 次）</div>
+        `;
+      }
+
+      if (patternEl) {
+        const hasAnyDay = daySampleCnt.some((n) => n > 0);
+        if (!hasAnyDay) {
+          patternEl.innerHTML = '<div style="font-size:0.78rem; color:var(--text-sub); padding:8px 0;">尚無經期逐日血量與痛經紀錄</div>';
+        } else {
+          const colsHtml = Array.from({ length: 7 }, (_, idx) => {
+            const cnt = Math.max(daySampleCnt.at(idx) || 0, 1);
+            const avgF = (dayFlowSum.at(idx) || 0) / cnt;
+            const avgP = (dayPainSum.at(idx) || 0) / cnt;
+            const fPct = Math.min(100, Math.round((avgF / 4) * 100));
+            const pPct = Math.min(100, Math.round((avgP / 3) * 100));
+            return `
+              <div style="flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;">
+                <div style="width:100%; height:54px; display:flex; align-items:flex-end; justify-content:center; gap:2px; background:var(--bg-card); border-radius:6px; padding:3px;">
+                  <div style="width:42%; height:${fPct}%; min-height:${fPct > 0 ? '4px' : '0'}; background:#C96A7D; border-radius:3px 3px 0 0;" title="平均血量強度"></div>
+                  <div style="width:42%; height:${pPct}%; min-height:${pPct > 0 ? '4px' : '0'}; background:#E09F3E; border-radius:3px 3px 0 0;" title="平均痛經強度"></div>
+                </div>
+                <span style="font-size:0.7rem; color:var(--text-sub);">D${idx + 1}</span>
+              </div>
+            `;
+          }).join('');
+          patternEl.innerHTML = `<div style="display:flex; gap:4px; align-items:flex-end;">${colsHtml}</div>`;
+        }
+      }
     }
 
     function renderDistBar(barId, labelId, items) {
@@ -1734,13 +1940,7 @@
           if (!incoming || typeof incoming.logs !== 'object') {
             throw new Error('格式不符');
           }
-          appState = {
-            theme: incoming.theme || 'light',
-            defaultCycleLen: Number(incoming.defaultCycleLen) || 28,
-            defaultPeriodLen: Number(incoming.defaultPeriodLen) || 5,
-            logs: incoming.logs || {},
-            archivedCycles: Array.isArray(incoming.archivedCycles) ? incoming.archivedCycles : []
-          };
+            appState = migrateState(parsed);
           saveAll();
           applyTheme();
           renderAll();
@@ -2159,6 +2359,7 @@
 
         if (newHash !== oldHash) {
           localStorage.setItem(STORAGE_KEYS.APP_HASH, newHash);
+          sessionStorage.setItem('lunacare_reload_notice', 'updated');
           showToast('🎉 發現新版本，正在為您自動更新...', 4000);
           await clearSwAndCaches();
           setTimeout(() => {
@@ -2250,8 +2451,58 @@
         renderAll();
       });
 
-      document.getElementById('openLogDrawerBtn').addEventListener('click', openLogDrawer);
-      document.getElementById('saveLogBtn').addEventListener('click', saveCurrentLog);
+      document.getElementById('quickFlowBtn').addEventListener('click', () => {
+        const cur = appState.logs[selectedDateStr] || {
+          flow: 'none',
+          pain: 0,
+          mucus: 'none',
+          isPeriodEnd: false,
+          symptoms: new Array(),
+          note: ''
+        };
+        const order = ['none', 'light', 'medium', 'heavy'];
+        const curIdx = order.indexOf(cur.flow || 'none');
+        const nextFlow = order.at((curIdx + 1) % order.length);
+
+        if (nextFlow === 'none' && !cur.isPeriodEnd && (!cur.pain || cur.pain === 0) && (!cur.mucus || cur.mucus === 'none') && !(cur.symptoms?.length) && !cur.note) {
+          delete appState.logs[selectedDateStr];
+        } else {
+          appState.logs[selectedDateStr] = {
+            ...cur,
+            flow: nextFlow,
+            isPeriodEnd: nextFlow === 'none' ? false : Boolean(cur.isPeriodEnd)
+          };
+        }
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('quickEndBtn').addEventListener('click', () => {
+        const cur = appState.logs[selectedDateStr] || {
+          flow: 'none',
+          pain: 0,
+          mucus: 'none',
+          isPeriodEnd: false,
+          symptoms: new Array(),
+          note: ''
+        };
+        const nextEnd = !cur.isPeriodEnd;
+        const nextFlow = nextEnd && (!cur.flow || cur.flow === 'none') ? 'light' : cur.flow;
+
+        if (!nextEnd && (!nextFlow || nextFlow === 'none') && (!cur.pain || cur.pain === 0) && (!cur.mucus || cur.mucus === 'none') && !(cur.symptoms?.length) && !cur.note) {
+          delete appState.logs[selectedDateStr];
+        } else {
+          appState.logs[selectedDateStr] = {
+            ...cur,
+            flow: nextFlow,
+            isPeriodEnd: nextEnd
+          };
+        }
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('closeLogDrawerBtn').addEventListener('click', () => setDrawerOpen('logDrawer', false));
       document.getElementById('clearLogBtn').addEventListener('click', () => {
         delete appState.logs[selectedDateStr];
         saveAll();
