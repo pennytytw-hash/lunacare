@@ -1114,7 +1114,8 @@
       }
 
       const estBaseLen = getMergeGapLimit();
-      detectedCycles.forEach((c) => {
+      detectedCycles.forEach((c, idx) => {
+        const isNotLatest = idx < detectedCycles.length - 1;
         if (!c.explicitEnd) {
           let nextDay = addDays(c.end, 1);
           while (appState.logs[nextDay]?.flow === 'spotting') {
@@ -1127,6 +1128,9 @@
             }
             nextDay = addDays(c.end, 1);
           }
+        }
+        if (!c.explicitEnd && isNotLatest && c.periodLength >= 2) {
+          c.explicitEnd = true;
         }
         if (!c.explicitEnd && c.periodLength < estBaseLen) {
           c.isEstimatedEnd = true;
@@ -1578,14 +1582,14 @@
       }
 
       const flowCounts = { spotting: 0, light: 0, medium: 0, heavy: 0 };
-      const painCounts = { 0: 0, 1: 0, 2: 0, 3: 0 };
+      const painCounts = { p0: 0, p1: 0, p2: 0, p3: 0 };
 
       Object.values(appState.logs).forEach((log) => {
         if (!log) return;
         if (log.flow && log.flow !== 'none' && Object.hasOwn(flowCounts, log.flow)) {
           flowCounts[log.flow]++;
-          const p = Number(log.pain || 0);
-          if (Object.hasOwn(painCounts, p)) painCounts[p]++;
+          const pKey = 'p' + (Number(log.pain) || 0);
+          if (Object.hasOwn(painCounts, pKey)) painCounts[pKey]++;
         }
       });
 
@@ -1597,10 +1601,10 @@
       ]);
 
       renderDistBar('painDistBar', 'painDistLabels', [
-        { label: '無不適', count: painCounts[0], color: '#A3B8B0' },
-        { label: '輕微', count: painCounts[1], color: '#E6C27A' },
-        { label: '中度', count: painCounts[2], color: '#DF8B68' },
-        { label: '劇烈', count: painCounts[3], color: '#B84A4A' }
+        { label: '無不適', count: painCounts.p0 || 0, color: '#A3B8B0' },
+        { label: '輕微', count: painCounts.p1 || 0, color: '#E6C27A' },
+        { label: '中度', count: painCounts.p2 || 0, color: '#DF8B68' },
+        { label: '劇烈', count: painCounts.p3 || 0, color: '#B84A4A' }
       ]);
     }
 
@@ -1823,6 +1827,7 @@
 
             for (let i = 0; i < totalDays; i++) {
               const dKey = addDays(startStr, i);
+              const isEndDay = i === totalDays - 1;
               let dayFlow = 'medium';
               if (flowList.length === 1) {
                 dayFlow = flowList.at(0);
@@ -1835,13 +1840,19 @@
                   flow: dayFlow,
                   pain: 0,
                   mucus: 'none',
+                  isPeriodEnd: isEndDay,
                   symptoms: new Array(),
                   note: ''
                 };
                 importedDaysCount++;
-              } else if (!appState.logs[dKey].flow || appState.logs[dKey].flow === 'none') {
-                appState.logs[dKey].flow = dayFlow;
-                importedDaysCount++;
+              } else {
+                if (!appState.logs[dKey].flow || appState.logs[dKey].flow === 'none') {
+                  appState.logs[dKey].flow = dayFlow;
+                  importedDaysCount++;
+                }
+                if (isEndDay) {
+                  appState.logs[dKey].isPeriodEnd = true;
+                }
               }
             }
             importedCyclesCount++;
