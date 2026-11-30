@@ -267,12 +267,6 @@
       cursor: pointer;
     }
 
-    .top-action-icon.save-primary {
-      background: var(--primary);
-      color: #FFF;
-      border-color: var(--primary);
-    }
-
     .top-action-icon:active {
       transform: scale(0.94);
     }
@@ -877,7 +871,6 @@
     </section>
   </div>
   <!-- 每日生理紀錄抽屜 -->
-  <!-- 每日生理紀錄抽屜 -->
   <div class="drawer-backdrop" id="logDrawer">
     <div class="drawer-panel">
       <div class="drawer-top drawer-top-sticky">
@@ -968,6 +961,8 @@
         <label class="form-label">📝 備註（止痛藥種類/劑量、看診醫囑、作息變化）</label>
         <input type="text" id="noteInput" class="text-input" placeholder="例如：吃布洛芬400mg一顆緩解、醫師開黃體素..." />
       </div>
+    </div>
+  </div>
 
   <!-- 週期統計與歷史紀錄抽屜 -->
   <div class="drawer-backdrop" id="statsDrawer">
@@ -1540,14 +1535,35 @@
         guard++;
       }
     }
+    let cachedComputed = null;
+
+    function getComputedCycleSnapshot(forceRecompute = false) {
+      if (forceRecompute || !cachedComputed) {
+        const cycles = extractCycleHistory();
+        const metrics = getCycleMetrics(cycles);
+        const phaseMap = buildPhaseMap(cycles, metrics.avgCycle, metrics.avgPeriod);
+        cachedComputed = { cycles, avgCycle: metrics.avgCycle, avgPeriod: metrics.avgPeriod, phaseMap };
+      }
+      return cachedComputed;
+    }
+
     function renderAll() {
-      const cycles = extractCycleHistory();
-      const { avgCycle, avgPeriod } = getCycleMetrics(cycles);
-      const phaseMap = buildPhaseMap(cycles, avgCycle, avgPeriod);
+      const { cycles, avgCycle, phaseMap } = getComputedCycleSnapshot(true);
       const todayStr = formatDateKey(new Date());
 
       renderBanner(cycles, phaseMap, todayStr, avgCycle);
       renderCalendar(phaseMap, todayStr);
+      renderSelectedDetail(phaseMap);
+    }
+
+    function selectCalendarDate(nextDateStr) {
+      if (!nextDateStr) return;
+      const prevCell = document.querySelector('#daysGrid .day-cell.selected');
+      if (prevCell) prevCell.classList.remove('selected');
+      selectedDateStr = nextDateStr;
+      const nextCell = document.querySelector(`#daysGrid .day-cell[data-date="${nextDateStr}"]`);
+      if (nextCell) nextCell.classList.add('selected');
+      const { phaseMap } = getComputedCycleSnapshot(false);
       renderSelectedDetail(phaseMap);
     }
 
@@ -1608,11 +1624,17 @@
     let marqueeIdx = 0;
     let marqueeNearMode = null;
     let marqueeMessagesCache = new Array();
+    let lastMarqueeMeasureKey = '';
 
     function syncMarqueeMaxHeight(messages) {
       const wrapEl = document.getElementById('calMarqueeWrap');
       const lineEl = document.getElementById('calMarqueeLine');
       if (!wrapEl || !lineEl || !messages || messages.length === 0) return;
+
+      const targetW = lineEl.clientWidth || (wrapEl.clientWidth - 24);
+      const measureKey = `${targetW}|${messages.join('||')}`;
+      if (measureKey === lastMarqueeMeasureKey) return;
+      lastMarqueeMeasureKey = measureKey;
 
       const probe = lineEl.cloneNode(false);
       probe.removeAttribute('id');
@@ -1694,10 +1716,19 @@
         grid.appendChild(empty);
       }
 
+      const frag = document.createDocumentFragment();
+
+      for (let i = 0; i < firstWeekday; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'day-cell empty';
+        frag.appendChild(empty);
+      }
+
       for (let day = 1; day <= daysInMonth; day++) {
         const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         const cell = document.createElement('div');
         cell.className = 'day-cell';
+        cell.dataset.date = dStr;
         if (dStr === todayStr) cell.classList.add('today');
         if (dStr === selectedDateStr) cell.classList.add('selected');
 
@@ -1728,59 +1759,9 @@
           <span class="day-tag">${tagText}</span>
           <span class="day-dots">${hasNote ? '<i class="dot"></i>' : ''}</span>
         `;
-
-        let pressTimer = null;
-        let isLongPress = false;
-
-        cell.addEventListener('pointerdown', (e) => {
-          if (e.button && e.button !== 0) return;
-          isLongPress = false;
-          pressTimer = setTimeout(() => {
-            isLongPress = true;
-            selectedDateStr = dStr;
-            renderAll();
-            openLogDrawer();
-          }, 450);
-        });
-
-        cell.addEventListener('pointermove', () => {
-          if (pressTimer) {
-            clearTimeout(pressTimer);
-            pressTimer = null;
-          }
-        });
-
-        cell.addEventListener('pointerup', () => {
-          if (pressTimer) {
-            clearTimeout(pressTimer);
-            pressTimer = null;
-          }
-        });
-
-        cell.addEventListener('pointercancel', () => {
-          if (pressTimer) {
-            clearTimeout(pressTimer);
-            pressTimer = null;
-          }
-        });
-
-        cell.addEventListener('click', () => {
-          if (isLongPress) {
-            isLongPress = false;
-            return;
-          }
-          selectedDateStr = dStr;
-          renderAll();
-        });
-
-        cell.addEventListener('dblclick', () => {
-          selectedDateStr = dStr;
-          renderAll();
-          openLogDrawer();
-        });
-
-        grid.appendChild(cell);
+        frag.appendChild(cell);
       }
+      grid.appendChild(frag);
     }
     function renderSelectedDetail(phaseMap) {
       document.getElementById('selectedDateTitle').textContent = selectedDateStr;
@@ -1916,9 +1897,7 @@
       });
       document.getElementById('noteInput').value = log.note || '';
 
-      const cycles = extractCycleHistory();
-      const { avgCycle, avgPeriod } = getCycleMetrics(cycles);
-      const phaseMap = buildPhaseMap(cycles, avgCycle, avgPeriod);
+      const { phaseMap } = getComputedCycleSnapshot(false);
       const dayPhaseType = phaseMap[selectedDateStr]?.type;
 
       const isPeriodContext = dayPhaseType === 'period'
@@ -2179,28 +2158,6 @@
           patternEl.innerHTML = `<div style="display:flex; gap:4px; align-items:flex-end;">${colsHtml}</div>`;
         }
       }
-    }
-
-    function renderDistBar(barId, labelId, items) {
-      const barEl = document.getElementById(barId);
-      const lblEl = document.getElementById(labelId);
-      const total = items.reduce((sum, it) => sum + it.count, 0);
-
-      if (total === 0) {
-        barEl.innerHTML = '';
-        lblEl.innerHTML = '<span>尚無經期明細資料</span>';
-        return;
-      }
-
-      barEl.innerHTML = items.map((it) => {
-        const pct = ((it.count / total) * 100).toFixed(1);
-        return pct > 0 ? `<div class="dist-seg" style="width:${pct}%; background:${it.color};"></div>` : '';
-      }).join('');
-
-      lblEl.innerHTML = items.map((it) => {
-        const pct = Math.round((it.count / total) * 100);
-        return `<span><i class="dist-dot" style="background:${it.color};"></i>${it.label} ${pct}% (${it.count}天)</span>`;
-      }).join('');
     }
 
     function downloadFile(content, filename, mimeType) {
@@ -3019,8 +2976,60 @@
         saveCurrentLog(true);
       });
 
-      document.getElementById('noteInput').addEventListener('input', () => {
+      let noteDebounceTimer = null;
+      const noteEl = document.getElementById('noteInput');
+      noteEl.addEventListener('input', () => {
+        clearTimeout(noteDebounceTimer);
+        noteDebounceTimer = setTimeout(() => {
+          saveCurrentLog(true);
+        }, 350);
+      });
+      noteEl.addEventListener('change', () => {
+        clearTimeout(noteDebounceTimer);
         saveCurrentLog(true);
+      });
+
+      const daysGridEl = document.getElementById('daysGrid');
+      let gridPressTimer = null;
+      let gridIsLongPress = false;
+
+      daysGridEl.addEventListener('pointerdown', (e) => {
+        if (e.button && e.button !== 0) return;
+        const cell = e.target.closest('.day-cell[data-date]');
+        if (!cell) return;
+        gridIsLongPress = false;
+        const dStr = cell.dataset.date;
+        gridPressTimer = setTimeout(() => {
+          gridIsLongPress = true;
+          selectCalendarDate(dStr);
+          openLogDrawer();
+        }, 450);
+      });
+
+      ['pointermove', 'pointerup', 'pointercancel'].forEach((evtName) => {
+        daysGridEl.addEventListener(evtName, () => {
+          if (gridPressTimer) {
+            clearTimeout(gridPressTimer);
+            gridPressTimer = null;
+          }
+        });
+      });
+
+      daysGridEl.addEventListener('click', (e) => {
+        const cell = e.target.closest('.day-cell[data-date]');
+        if (!cell) return;
+        if (gridIsLongPress) {
+          gridIsLongPress = false;
+          return;
+        }
+        selectCalendarDate(cell.dataset.date);
+      });
+
+      daysGridEl.addEventListener('dblclick', (e) => {
+        const cell = e.target.closest('.day-cell[data-date]');
+        if (!cell) return;
+        selectCalendarDate(cell.dataset.date);
+        openLogDrawer();
       });
 
       window.addEventListener('resize', () => {
