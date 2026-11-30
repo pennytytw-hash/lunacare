@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#9E7B8F" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>LunaCare 經期與生理週期日誌</title>
@@ -1809,7 +1810,7 @@
 
         if (newHash !== oldHash) {
           localStorage.setItem(STORAGE_KEYS.APP_HASH, newHash);
-          showToast('🎉 發現新版本,正在為您自動更新...', 4000);
+          showToast('🎉 發現新版本，正在為您自動更新...', 4000);
           await clearSwAndCaches();
           setTimeout(() => {
             window.location.reload();
@@ -1823,13 +1824,41 @@
     }
 
     async function forceCleanUpdate() {
-      showToast('🔄 正在清除快取並重新載入...', 3000);
-      localStorage.removeItem(STORAGE_KEYS.REMOTE_SIG);
-      localStorage.removeItem(STORAGE_KEYS.APP_HASH);
+      const btn = document.getElementById('forceUpdateBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ 正在檢查版本並清除快取...';
+      }
+      showToast('🔄 正在檢查遠端版本並清除快取...', 3000);
+
+      let noticeType = 'latest';
+      try {
+        const baseFile = './index.html';
+        const oldHash = localStorage.getItem(STORAGE_KEYS.APP_HASH);
+        const getRes = await fetch(`${baseFile}?nocache=${Date.now()}`, { cache: 'no-store' });
+        if (getRes.ok) {
+          const htmlText = await getRes.text();
+          const newHash = await sha256Hex(htmlText);
+          const etag = getRes.headers.get('ETag') || '';
+          const lastMod = getRes.headers.get('Last-Modified') || '';
+          const contentLen = getRes.headers.get('Content-Length') || '';
+          localStorage.setItem(STORAGE_KEYS.REMOTE_SIG, `${etag}|${lastMod}|${contentLen}`);
+          localStorage.setItem(STORAGE_KEYS.APP_HASH, newHash);
+          if (oldHash && newHash !== oldHash) {
+            noticeType = 'updated';
+          }
+        } else {
+          noticeType = 'offline';
+        }
+      } catch (err) {
+        noticeType = 'offline';
+      }
+
+      sessionStorage.setItem('lunacare_reload_notice', noticeType);
       await clearSwAndCaches();
       setTimeout(() => {
         window.location.reload();
-      }, 800);
+      }, 600);
     }
 
     function applyTheme() {
@@ -1899,12 +1928,12 @@
 
       document.getElementById('exportJsonBtn').addEventListener('click', exportJsonBackup);
       document.getElementById('importFileInput').addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files.at(0);
+        const file = e.target.files && e.target.files.item(0);
         if (file) importJsonBackup(file);
         e.target.value = '';
       });
       document.getElementById('importCsvInput').addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files.at(0);
+        const file = e.target.files && e.target.files.item(0);
         if (file) importCyclesCsv(file);
         e.target.value = '';
       });
@@ -1959,7 +1988,20 @@
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
-      checkSmartUpdate(false);
+
+      const reloadNotice = sessionStorage.getItem('lunacare_reload_notice');
+      if (reloadNotice) {
+        sessionStorage.removeItem('lunacare_reload_notice');
+        if (reloadNotice === 'updated') {
+          showToast('🎉 已抓到新版本並更新完成！', 4000);
+        } else if (reloadNotice === 'offline') {
+          showToast('⚠️ 已清除快取重載（目前離線，無法連線比對遠端版本）', 4000);
+        } else {
+          showToast('✅ 目前已是最新版本（已完成快取清除重載）', 3500);
+        }
+      } else {
+        checkSmartUpdate(false);
+      }
     })();
   </script>
 </body>
