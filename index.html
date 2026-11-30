@@ -202,10 +202,9 @@
 
     .marquee-wrap {
       margin-top: 10px;
-      padding: 6px 12px;
+      padding: 7px 12px;
       border-radius: 10px;
       background: var(--bg-soft);
-      height: 30px;
       display: flex;
       align-items: center;
       overflow: hidden;
@@ -214,10 +213,10 @@
 
     .marquee-line {
       font-size: 0.75rem;
+      line-height: 1.45;
       color: var(--text-sub);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: normal;
+      word-break: break-word;
       width: 100%;
       transition: opacity 0.45s ease, transform 0.45s ease;
     }
@@ -244,8 +243,8 @@
       top: -18px;
       background: var(--bg-card);
       z-index: 10;
-      padding-top: 14px;
-      margin-top: -14px;
+      padding-top: 18px;
+      margin-top: -18px;
     }
 
     .drawer-top-actions {
@@ -856,7 +855,6 @@
         <div class="drawer-top-actions" style="gap: 8px;">
           <div class="drawer-title" id="logDrawerTitle">紀錄 2026-11-30</div>
           <button type="button" class="top-action-icon" id="clearLogBtn" title="清空當日紀錄" aria-label="清空當日紀錄">🗑️</button>
-          <button type="button" class="top-action-icon save-primary" id="saveLogBtn" title="儲存當日紀錄" aria-label="儲存當日紀錄">💾</button>
         </div>
         <button type="button" class="close-btn" data-close="logDrawer" title="關閉" aria-label="關閉">✕</button>
       </div>
@@ -927,7 +925,7 @@
   <!-- 週期統計與歷史紀錄抽屜 -->
   <div class="drawer-backdrop" id="statsDrawer">
     <div class="drawer-panel">
-      <div class="drawer-top">
+      <div class="drawer-top drawer-top-sticky">
         <div class="drawer-title">📊 生理週期分析與歷史</div>
         <button class="close-btn" data-close="statsDrawer">✕</button>
       </div>
@@ -972,19 +970,21 @@
         <div id="dailyPatternChart" style="width:100%;"></div>
       </div>
 
+      <div class="btn-grid-2" style="margin-bottom: 14px;">
+        <button class="secondary-btn" id="exportCsvBtn">📊 匯出歷史 (.csv)</button>
+        <button class="secondary-btn" id="exportTxtBtn">📄 看診摘要 (.txt)</button>
+      </div>
+
       <div class="form-group">
         <label class="form-label">📅 歷次經期紀錄摘要</label>
         <div id="cycleHistoryList" style="font-size: 0.84rem; color: var(--text-sub); max-height: 220px; overflow-y: auto;"></div>
       </div>
-
-      <button class="secondary-btn" id="exportCsvBtn">📊 匯出經期歷史 Excel 檔 (.csv)</button>
-      <button class="secondary-btn" id="exportTxtBtn">📄 匯出看診摘要文字檔 (.txt)</button>
     </div>
   </div>
   <!-- 設定與資料管理抽屜 -->
   <div class="drawer-backdrop" id="settingsDrawer">
     <div class="drawer-panel">
-      <div class="drawer-top">
+      <div class="drawer-top drawer-top-sticky">
         <div class="drawer-title">⚙️ 設定、備份與系統更新</div>
         <button class="close-btn" data-close="settingsDrawer">✕</button>
       </div>
@@ -1479,6 +1479,33 @@
     let marqueeTimer = null;
     let marqueeIdx = 0;
     let marqueeNearMode = null;
+    let marqueeMessagesCache = new Array();
+
+    function syncMarqueeMaxHeight(messages) {
+      const wrapEl = document.getElementById('calMarqueeWrap');
+      const lineEl = document.getElementById('calMarqueeLine');
+      if (!wrapEl || !lineEl || !messages || messages.length === 0) return;
+
+      const probe = lineEl.cloneNode(false);
+      probe.removeAttribute('id');
+      probe.style.position = 'absolute';
+      probe.style.visibility = 'hidden';
+      probe.style.pointerEvents = 'none';
+      probe.style.width = `${lineEl.clientWidth || (wrapEl.clientWidth - 24)}px`;
+      wrapEl.appendChild(probe);
+
+      let maxTextHeight = 0;
+      messages.forEach((msg) => {
+        probe.textContent = msg;
+        const h = probe.offsetHeight;
+        if (h > maxTextHeight) maxTextHeight = h;
+      });
+      wrapEl.removeChild(probe);
+
+      if (maxTextHeight > 0) {
+        wrapEl.style.height = `${maxTextHeight + 14}px`;
+      }
+    }
 
     function updateCalMarquee(isNearPeriod) {
       const lineEl = document.getElementById('calMarqueeLine');
@@ -1493,7 +1520,12 @@
             '💡 雙擊日曆任一日期，可記錄分泌物、痛經或異常出血狀況'
           ];
 
-      if (marqueeNearMode === isNearPeriod && marqueeTimer) return;
+      marqueeMessagesCache = messages;
+
+      if (marqueeNearMode === isNearPeriod && marqueeTimer) {
+        syncMarqueeMaxHeight(messages);
+        return;
+      }
       marqueeNearMode = isNearPeriod;
       marqueeIdx = 0;
 
@@ -1504,6 +1536,7 @@
 
       lineEl.classList.remove('fade-out');
       lineEl.textContent = messages.at(0);
+      syncMarqueeMaxHeight(messages);
 
       if (messages.length > 1) {
         marqueeTimer = setInterval(() => {
@@ -1724,7 +1757,7 @@
       return active ? active.dataset.val : 'none';
     }
 
-    function saveCurrentLog() {
+    function saveCurrentLog(silent = true) {
       const flow = getSingleChip('flowChips');
       const pain = Number(getSingleChip('painChips')) || 0;
       const mucus = getSingleChip('mucusChips');
@@ -1739,9 +1772,10 @@
       }
 
       saveAll();
-      setDrawerOpen('logDrawer', false);
       renderAll();
-      showToast('✅ 當日生理紀錄已儲存');
+      if (!silent) {
+        showToast('✅ 當日生理紀錄已儲存');
+      }
     }
     function openStatsDrawer() {
       const cycles = extractCycleHistory();
@@ -2684,12 +2718,21 @@
 
       ['flowChips', 'painChips', 'mucusChips'].forEach((cid) => {
         document.querySelectorAll(`#${cid} .chip`).forEach((btn) => {
-          btn.addEventListener('click', () => setSingleChip(cid, btn.dataset.val));
+          btn.addEventListener('click', () => {
+            setSingleChip(cid, btn.dataset.val);
+            if (cid === 'flowChips' && btn.dataset.val === 'none') {
+              updatePeriodEndChipUI(false);
+            }
+            saveCurrentLog(true);
+          });
         });
       });
 
       document.querySelectorAll('#symptomChips .chip').forEach((btn) => {
-        btn.addEventListener('click', () => btn.classList.toggle('active'));
+        btn.addEventListener('click', () => {
+          btn.classList.toggle('active');
+          saveCurrentLog(true);
+        });
       });
 
       document.getElementById('periodEndToggleChip').addEventListener('click', () => {
@@ -2699,6 +2742,15 @@
         if (nextState && getSingleChip('flowChips') === 'none') {
           setSingleChip('flowChips', 'light');
         }
+        saveCurrentLog(true);
+      });
+
+      document.getElementById('noteInput').addEventListener('input', () => {
+        saveCurrentLog(true);
+      });
+
+      window.addEventListener('resize', () => {
+        syncMarqueeMaxHeight(marqueeMessagesCache);
       });
 
       document.addEventListener('visibilitychange', () => {
