@@ -860,9 +860,8 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">🩸 經期狀態與經血量</label>
+        <label class="form-label">🩸 經期狀態與經血量（再點一次可取消）</label>
         <div class="chip-group" id="flowChips">
-          <button type="button" class="chip" data-val="none">無經血</button>
           <button type="button" class="chip" data-val="spotting">點滴微量</button>
           <button type="button" class="chip" data-val="light">量少</button>
           <button type="button" class="chip" data-val="medium">量中</button>
@@ -880,9 +879,8 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">⚡ 痛經／下腹不適程度</label>
+        <label class="form-label">⚡ 痛經／下腹不適程度（再點一次可取消）</label>
         <div class="chip-group" id="painChips">
-          <button type="button" class="chip" data-val="0">無不適</button>
           <button type="button" class="chip" data-val="1">輕微悶痛</button>
           <button type="button" class="chip" data-val="2">中度疼痛</button>
           <button type="button" class="chip" data-val="3">劇烈疼痛</button>
@@ -890,9 +888,8 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">💧 日常分泌物觀察</label>
+        <label class="form-label">💧 日常分泌物觀察（再點一次可取消）</label>
         <div class="chip-group" id="mucusChips">
-          <button type="button" class="chip" data-val="none">正常/無特別</button>
           <button type="button" class="chip" data-val="creamy">乳白色濃稠</button>
           <button type="button" class="chip" data-val="eggwhite">透明蛋清拉絲</button>
           <button type="button" class="chip" data-val="watery">水狀濕潤</button>
@@ -1445,11 +1442,15 @@
       badgeEl.textContent = guide.label;
       badgeEl.className = `phase-pill ${guide.css}`;
 
-      if (todayPhase?.type === 'period') {
+      const lastCycle = cycles.at(-1);
+      const isOngoingPeriod = todayPhase?.type === 'period'
+        || (todayPhase?.type === 'periodPred' && !lastCycle.explicitEnd && todayStr >= lastCycle.start && todayStr <= lastCycle.end);
+
+      if (isOngoingPeriod) {
         mainEl.textContent = `生理期第 ${todayPhase.dayNum} 天`;
         subEl.textContent = `平均週期 ${avgCycle} 天｜請留意保暖與鐵質補充`;
       } else {
-        const lastStart = cycles.at(-1).start;
+        const lastStart = lastCycle.start;
         const nextPred = addDays(lastStart, avgCycle);
         const remain = diffDays(todayStr, nextPred);
         if (remain > 0) {
@@ -1754,7 +1755,8 @@
 
     function getSingleChip(containerId) {
       const active = document.querySelector(`#${containerId} .chip.active`);
-      return active ? active.dataset.val : 'none';
+      if (active) return active.dataset.val;
+      return containerId === 'painChips' ? '0' : 'none';
     }
 
     function saveCurrentLog(silent = true) {
@@ -2719,8 +2721,10 @@
       ['flowChips', 'painChips', 'mucusChips'].forEach((cid) => {
         document.querySelectorAll(`#${cid} .chip`).forEach((btn) => {
           btn.addEventListener('click', () => {
-            setSingleChip(cid, btn.dataset.val);
-            if (cid === 'flowChips' && btn.dataset.val === 'none') {
+            const isAlreadyActive = btn.classList.contains('active');
+            const resetVal = cid === 'painChips' ? '0' : 'none';
+            setSingleChip(cid, isAlreadyActive ? resetVal : btn.dataset.val);
+            if (cid === 'flowChips' && isAlreadyActive) {
               updatePeriodEndChipUI(false);
             }
             saveCurrentLog(true);
