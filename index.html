@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#9E7B8F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>LunaCare 經期與生理週期日誌</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%239E7B8F'/%3E%3Cpath d='M40 16c-9 0-16 7-16 16s7 16 16 16c3 0 5-1 8-2-3 5-8 8-15 8-9 0-17-8-17-17s8-17 17-17c7 0 12 3 15 8-3-1-5-2-8-2z' fill='%23FAF8F6'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-main: #FAF8F6;
+      --bg-card: #FFFFFF;
+      --bg-soft: #F3EFEA;
+      --text-main: #3D3538;
+      --text-sub: #7A6F73;
+      --border-color: #E8E0DC;
+      --primary: #9E7B8F;
+      --primary-light: #EFE6EB;
+      --period-bg: #F6DDE1;
+      --period-text: #A84A5C;
+      --period-pred-bg: #FBECEF;
+      --period-pred-border: #DF9AA6;
+      --follicular-bg: #E7F0EE;
+      --follicular-text: #4F7A74;
+      --ovulation-bg: #D5ECE9;
+      --ovulation-text: #2F6F6A;
+      --ovulation-peak: #4E938D;
+      --luteal-bg: #EFE9F4;
+      --luteal-text: #6D5682;
+      --shadow-sm: 0 2px 8px rgba(61, 53, 56, 0.06);
+      --shadow-lg: 0 10px 30px rgba(61, 53, 56, 0.14);
+      --radius-md: 14px;
+      --radius-lg: 20px;
+    }
+
+    [data-theme="dark"] {
+      --bg-main: #1E1B1D;
+      --bg-card: #292427;
+      --bg-soft: #332D31;
+      --text-main: #F2ECEF;
+      --text-sub: #B2A6AC;
+      --border-color: #41393E;
+      --primary: #C49BB2;
+      --primary-light: #3D2F37;
+      --period-bg: #4D2A32;
+      --period-text: #F7B3C0;
+      --period-pred-bg: #3A2328;
+      --period-pred-border: #A85B6B;
+      --follicular-bg: #243634;
+      --follicular-text: #9CC7C0;
+      --ovulation-bg: #203F3D;
+      --ovulation-text: #85D4CC;
+      --ovulation-peak: #5FB3AB;
+      --luteal-bg: #332B3D;
+      --luteal-text: #C7B2DC;
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+      --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .app-shell {
+      max-width: 520px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 12px 14px 86px;
+      flex: 1;
+    }
+
+    header.top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 4px 14px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.97);
+    }
+
+    .status-banner {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-main {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .status-sub {
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .phase-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .calendar-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 14px 12px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+    }
+
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding: 0 4px;
+    }
+
+    .cal-month-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .cal-nav-group {
+      display: flex;
+      gap: 6px;
+    }
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .day-cell {
+      aspect-ratio: 1 / 1.12;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 2px 4px;
+      cursor: pointer;
+      position: relative;
+      background: var(--bg-soft);
+      transition: transform 0.12s ease;
+    }
+
+    .day-cell.empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    .day-cell.selected {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-light);
+    }
+
+    .day-cell.today .day-num {
+      background: var(--primary);
+      color: #FFF;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .day-num {
+      font-size: 0.84rem;
+      font-weight: 700;
+      line-height: 22px;
+    }
+
+    .day-tag {
+      font-size: 0.62rem;
+      font-weight: 600;
+      line-height: 1.1;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .day-dots {
+      display: flex;
+      gap: 2px;
+      height: 5px;
+    }
+
+    .dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .phase-period { background: var(--period-bg); color: var(--period-text); }
+    .phase-period-pred { background: var(--period-pred-bg); color: var(--period-text); border: 1.5px dashed var(--period-pred-border); }
+    .phase-follicular { background: var(--follicular-bg); color: var(--follicular-text); }
+    .phase-ovulation { background: var(--ovulation-bg); color: var(--ovulation-text); }
+    .phase-ovulation-peak { background: var(--ovulation-bg); color: var(--ovulation-text); border: 1.5px solid var(--ovulation-peak); }
+    .phase-luteal { background: var(--luteal-bg); color: var(--luteal-text); }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.74rem;
+      color: var(--text-sub);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+    }
+    .care-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+    }
+
+    .care-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .care-date {
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .care-tips {
+      font-size: 0.86rem;
+      color: var(--text-sub);
+      background: var(--bg-soft);
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+
+    .care-tips strong {
+      color: var(--text-main);
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      background: var(--primary);
+      color: #FFF;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .primary-btn:active {
+      opacity: 0.9;
+    }
+
+    .secondary-btn {
+      width: 100%;
+      background: var(--bg-soft);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .danger-btn {
+      background: var(--period-bg);
+      color: var(--period-text);
+      border-color: var(--period-pred-border);
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(25, 20, 22, 0.52);
+      z-index: 90;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer-panel {
+      background: var(--bg-card);
+      width: 100%;
+      max-width: 520px;
+      max-height: 88dvh;
+      border-radius: 22px 22px 0 0;
+      padding: 18px 18px 28px;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.22s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .drawer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .drawer-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      background: var(--bg-soft);
+      border: none;
+      color: var(--text-main);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #FFF;
+      border-color: var(--primary);
+    }
+
+    .text-input, .select-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--bg-soft);
+      padding: 12px;
+      border-radius: 14px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .stat-lbl {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    .version-footer {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      text-align: center;
+      margin-top: 10px;
+      padding: 8px;
+      background: var(--bg-soft);
+      border-radius: 10px;
+    }
+
+    .changelog-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--bg-soft);
+      border-radius: 10px;
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    .toast-msg {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #2F292C;
+      color: #FFF;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      z-index: 200;
+      box-shadow: var(--shadow-lg);
+      display: none;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .lock-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-main);
+      z-index: 150;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .lock-overlay.active {
+      display: flex;
+    }
+
+    .pattern-canvas {
+      touch-action: none;
+      margin: 18px 0;
+      border-radius: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast-msg"></div>
+
+  <!-- 九宮格手勢鎖遮罩 -->
+  <div id="lockOverlay" class="lock-overlay">
+    <div style="font-size: 2rem; margin-bottom: 6px;">🔒</div>
+    <h2 id="lockTitle" style="font-size: 1.15rem; margin-bottom: 4px;">LunaCare 隱私保護</h2>
+    <p id="lockSub" style="font-size: 0.86rem; color: var(--text-sub);">請滑動繪製解鎖手勢</p>
+    <canvas id="patternCanvas" class="pattern-canvas" width="270" height="270"></canvas>
+    <button id="lockCancelBtn" class="secondary-btn" style="max-width: 200px; display: none;">取消設定</button>
+  </div>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-title">🌙 LunaCare</div>
+      <div class="top-actions">
+        <button class="icon-btn" id="openStatsBtn">📊 週期分析</button>
+        <button class="icon-btn" id="openSettingsBtn">⚙️ 設定</button>
+      </div>
+    </header>
+
+    <section class="status-banner">
+      <div>
+        <div class="status-main" id="bannerMain">載入週期狀態中...</div>
+        <div class="status-sub" id="bannerSub">點擊日曆任一天開始記錄經期</div>
+      </div>
+      <span class="phase-pill phase-follicular" id="bannerBadge">準備就緒</span>
+    </section>
+
+    <section class="calendar-card">
+      <div class="cal-header">
+        <div class="cal-month-title" id="calMonthTitle">2026年 11月</div>
+        <div class="cal-nav-group">
+          <button class="icon-btn" id="prevMonthBtn">◀</button>
+          <button class="icon-btn" id="todayBtn">今天</button>
+          <button class="icon-btn" id="nextMonthBtn">▶</button>
+        </div>
+      </div>
+      <div class="weekdays">
+        <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+      </div>
+      <div class="days-grid" id="daysGrid"></div>
+      <div class="legend-bar">
+        <span class="legend-item"><i class="legend-swatch phase-period"></i>經期</span>
+        <span class="legend-item"><i class="legend-swatch phase-period-pred"></i>預測經期</span>
+        <span class="legend-item"><i class="legend-swatch phase-follicular"></i>濾泡期</span>
+        <span class="legend-item"><i class="legend-swatch phase-ovulation"></i>排卵期</span>
+        <span class="legend-item"><i class="legend-swatch phase-luteal"></i>黃體期</span>
+      </div>
+    </section>
+
+    <section class="care-card">
+      <div class="care-header">
+        <div class="care-date" id="selectedDateTitle">2026-11-30</div>
+        <span class="phase-pill" id="selectedPhaseTag">濾泡期</span>
+      </div>
+      <div class="care-tips" id="selectedCareTips">
+        <strong>🌿 今日婦科照護與注意事項</strong>
+        <span>請選擇日期檢視對應階段的生理變化與照護建議。</span>
+      </div>
+      <div id="selectedLogSummary" style="font-size: 0.83rem; color: var(--text-sub); margin-bottom: 10px;"></div>
+      <button class="primary-btn" id="openLogDrawerBtn">✏️ 編輯當日生理紀錄</button>
+    </section>
+  </div>
+  <!-- 每日生理紀錄抽屜 -->
+  <div class="drawer-backdrop" id="logDrawer">
+    <div class="drawer-panel">
+      <div class="drawer-top">
+        <div class="drawer-title" id="logDrawerTitle">紀錄 2026-11-30</div>
+        <button class="close-btn" data-close="logDrawer">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">🩸 經期狀態與經血量</label>
+        <div class="chip-group" id="flowChips">
+          <button type="button" class="chip" data-val="none">無經血</button>
+          <button type="button" class="chip" data-val="spotting">點滴微量</button>
+          <button type="button" class="chip" data-val="light">量少</button>
+          <button type="button" class="chip" data-val="medium">量中</button>
+          <button type="button" class="chip" data-val="heavy">量多</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">⚡ 痛經／下腹不適程度</label>
+        <div class="chip-group" id="painChips">
+          <button type="button" class="chip" data-val="0">無不適</button>
+          <button type="button" class="chip" data-val="1">輕微悶痛</button>
+          <button type="button" class="chip" data-val="2">中度疼痛</button>
+          <button type="button" class="chip" data-val="3">劇烈疼痛</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">💧 日常分泌物觀察</label>
+        <div class="chip-group" id="mucusChips">
+          <button type="button" class="chip" data-val="none">正常/無特別</button>
+          <button type="button" class="chip" data-val="creamy">乳白色濃稠</button>
+          <button type="button" class="chip" data-val="eggwhite">透明蛋清拉絲</button>
+          <button type="button" class="chip" data-val="watery">水狀濕潤</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">🩺 身體與情緒症狀（可複選）</label>
+        <div class="chip-group" id="symptomChips">
+          <button type="button" class="chip" data-sym="血塊">血塊</button>
+          <button type="button" class="chip" data-sym="腰痠背痛">腰痠背痛</button>
+          <button type="button" class="chip" data-sym="乳房脹痛">乳房脹痛</button>
+          <button type="button" class="chip" data-sym="頭痛頭暈">頭痛頭暈</button>
+          <button type="button" class="chip" data-sym="水腫疲勞">水腫疲勞</button>
+          <button type="button" class="chip" data-sym="情緒波動">情緒波動</button>
+          <button type="button" class="chip" data-sym="長痘痘">長痘痘</button>
+          <button type="button" class="chip" data-sym="腸胃不適">腸胃不適</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">📝 備註（服藥、作息、看診紀錄）</label>
+        <input type="text" id="noteInput" class="text-input" placeholder="例如：睡前熱敷、吃一顆止痛藥..." />
+      </div>
+
+      <button class="primary-btn" id="saveLogBtn">💾 儲存當日紀錄</button>
+      <button class="secondary-btn danger-btn" id="clearLogBtn">🗑️ 清除當日紀錄</button>
+    </div>
+  </div>
+
+  <!-- 週期統計與歷史紀錄抽屜 -->
+  <div class="drawer-backdrop" id="statsDrawer">
+    <div class="drawer-panel">
+      <div class="drawer-top">
+        <div class="drawer-title">📊 生理週期分析與歷史</div>
+        <button class="close-btn" data-close="statsDrawer">✕</button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="statAvgCycle">28 天</div>
+          <div class="stat-lbl">平均週期長度</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statAvgPeriod">5 天</div>
+          <div class="stat-lbl">平均經期天數</div>
+        </div>
+      </div>
+
+      <div id="healthAlertBox" class="care-tips" style="display:none;"></div>
+
+      <div class="form-group">
+        <label class="form-label">📅 歷次經期紀錄摘要</label>
+        <div id="cycleHistoryList" style="font-size: 0.84rem; color: var(--text-sub); max-height: 220px; overflow-y: auto;"></div>
+      </div>
+
+      <button class="secondary-btn" id="exportCsvBtn">📊 匯出經期歷史 Excel 檔 (.csv)</button>
+      <button class="secondary-btn" id="exportTxtBtn">📄 匯出看診摘要文字檔 (.txt)</button>
+    </div>
+  </div>
+  <!-- 設定與資料管理抽屜 -->
+  <div class="drawer-backdrop" id="settingsDrawer">
+    <div class="drawer-panel">
+      <div class="drawer-top">
+        <div class="drawer-title">⚙️ 設定、備份與系統更新</div>
+        <button class="close-btn" data-close="settingsDrawer">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">🎨 介面主題</label>
+        <button class="secondary-btn" id="toggleThemeBtn" style="margin-top:0;">🌓 切換深色／淺色模式</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">🔒 螢幕九宮格手勢鎖（本機隱私保護）</label>
+        <div id="patternStatusText" style="font-size: 0.82rem; color: var(--text-sub); margin-bottom: 6px;">目前狀態：未啟用</div>
+        <button class="secondary-btn" id="setupPatternBtn" style="margin-top:0;">✏️ 設定／變更解鎖手勢</button>
+        <button class="secondary-btn danger-btn" id="removePatternBtn" style="display:none;">🔓 關閉手勢鎖</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">💾 零伺服器資料備份與空間管理</label>
+        <button class="secondary-btn" id="exportJsonBtn" style="margin-top:0;">📤 匯出完整 JSON 備份檔</button>
+        <button class="secondary-btn" id="importJsonBtn">📥 匯入 JSON 備份還原</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
+        <button class="secondary-btn" id="archiveOldBtn">🗜️ 壓縮歸檔 1 年前舊每日細節</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">🚀 版本檢查與快取維護</label>
+        <button class="primary-btn" id="forceUpdateBtn">🔄 強制檢查更新(清除快取重載)</button>
+        <div class="version-footer" id="versionStatusText">版本:v1.0 | 已用 0.0 KB (0.0%)</div>
+        <div class="changelog-box" id="changelogBox">
+          <strong>📋 版本更新紀錄 (Changelog)</strong>
+          <div>• v1.0：初始版本上線，支援動態週期推算、日曆階段衛教、九宮格手勢鎖、CSV/TXT/JSON 匯出、舊資料壓縮歸檔及 HEAD + SHA-256 雙重智慧更新。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const APP_VERSION = 'v1.0';
+    const STORAGE_KEYS = {
+      DATA: 'lunacare_data',
+      REMOTE_SIG: 'lunacare_remote_sig',
+      APP_HASH: 'lunacare_app_hash',
+      PATTERN_HASH: 'lunacare_pattern_hash'
+    };
+    const BG_COOLDOWN_MS = 5 * 60 * 1000;
+    const LS_LIMIT_BYTES = 5 * 1024 * 1024;
+
+    const defaultState = {
+      theme: 'light',
+      defaultCycleLen: 28,
+      defaultPeriodLen: 5,
+      logs: {},
+      archivedCycles: []
+    };
+
+    let appState = loadState();
+    let currentViewDate = new Date();
+    let selectedDateStr = formatDateKey(new Date());
+    let lastBackgroundTime = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.DATA);
+        if (!raw) return { ...defaultState };
+        const parsed = JSON.parse(raw);
+        return {
+          theme: parsed.theme || 'light',
+          defaultCycleLen: Number(parsed.defaultCycleLen) || 28,
+          defaultPeriodLen: Number(parsed.defaultPeriodLen) || 5,
+          logs: parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {},
+          archivedCycles: Array.isArray(parsed.archivedCycles) ? parsed.archivedCycles : []
+        };
+      } catch (e) {
+        return { ...defaultState };
+      }
+    }
+
+    function saveAll() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(appState));
+      } catch (e) {
+        showToast('⚠️ 本機儲存空間已滿，請至設定執行壓縮歸檔');
+      }
+    }
+
+    function updateStorageMetric() {
+      let totalBytes = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k) {
+          const v = localStorage.getItem(k) || '';
+          totalBytes += (k.length + v.length) * 2;
+        }
+      }
+      const kb = (totalBytes / 1024).toFixed(1);
+      const pct = ((totalBytes / LS_LIMIT_BYTES) * 100).toFixed(2);
+      const el = document.getElementById('versionStatusText');
+      if (el) {
+        el.textContent = `版本:${APP_VERSION} | 已用 ${kb} KB (${pct}%)`;
+      }
+    }
+
+    function showToast(msg, duration = 3000) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => {
+        el.style.display = 'none';
+      }, duration);
+    }
+
+    function formatDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(str) {
+      const parts = str.split('-').map(Number);
+      return new Date(parts.at(0), parts.at(1) - 1, parts.at(2));
+    }
+
+    function addDays(dateStr, days) {
+      const d = parseDateKey(dateStr);
+      d.setDate(d.getDate() + days);
+      return formatDateKey(d);
+    }
+
+    function diffDays(startStr, endStr) {
+      const d1 = parseDateKey(startStr);
+      const d2 = parseDateKey(endStr);
+      return Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+    }
+    const PHASE_CARE_GUIDE = {
+      period: {
+        label: '月經期',
+        css: 'phase-period',
+        title: '🩸 月經期照護重點',
+        tip: '子宮內膜剝落期，骨盆腔易充血悶脹。建議注意下腹保暖、多補充溫開水與富含鐵質及維生素 C 食物（如深綠蔬菜、紅肉），避免生冷與高咖啡因飲品；若經痛影響日常或血量過多（每 1～2 小時需更換衛生棉），建議諮詢婦產科醫師。'
+      },
+      periodPred: {
+        label: '預測經期',
+        css: 'phase-period-pred',
+        title: '📅 預測經期準備提醒',
+        tip: '依據歷史週期推算，月經可能在此期間報到。建議隨身攜帶生理用品，維持規律作息與適度伸展，減少高鹽重口味飲食以降低經期不適。'
+      },
+      follicular: {
+        label: '濾泡期',
+        css: 'phase-follicular',
+        title: '🌱 濾泡期（卵泡發育期）',
+        tip: '經期結束後雌激素逐漸上升，新陳代謝與精神狀態通常是一個月中最好的階段！此時皮膚修復力佳，非常適合安排有氧或肌力運動，並維持均衡蛋白質與蔬果攝取。'
+      },
+      ovulation: {
+        label: '排卵期',
+        css: 'phase-ovulation',
+        title: '💧 排卵期與易孕窗口',
+        tip: '雌激素達到高峰並觸發排卵（約下次月經前 14 天）。您可能會觀察到透明、有彈性的「蛋清狀拉絲分泌物」增加，或單側下腹短暫微悶（排卵痛）。無懷孕計畫者請務必落實全程防護；備孕者可把握此黃金窗口。'
+      },
+      luteal: {
+        label: '黃體期',
+        css: 'phase-luteal',
+        title: '🌙 黃體期（PMS 調適期）',
+        tip: '黃體素主導期，基礎代謝略升但易出現水腫、乳房脹痛、疲倦或經前情緒波動。建議減少精緻糖分與高鈉飲食，補充鈣、鎂與維生素 B6，並確保充足睡眠以舒緩經前症候群（PMS）。'
+      }
+    };
+
+    function extractCycleHistory() {
+      const flowDays = Object.entries(appState.logs)
+        .filter((entry) => {
+          const val = entry.at(1);
+          return val && val.flow && val.flow !== 'none';
+        })
+        .map((entry) => entry.at(0))
+        .sort((a, b) => a.localeCompare(b));
+
+      const detectedCycles = [];
+      let currentGroup = [];
+
+      for (const dStr of flowDays) {
+        if (currentGroup.length === 0) {
+          currentGroup.push(dStr);
+        } else {
+          const lastDay = currentGroup.at(-1);
+          if (diffDays(lastDay, dStr) <= 2) {
+            currentGroup.push(dStr);
+          } else {
+            detectedCycles.push(buildCycleObj(currentGroup));
+            currentGroup = [dStr];
+          }
+        }
+      }
+      if (currentGroup.length > 0) {
+        detectedCycles.push(buildCycleObj(currentGroup));
+      }
+
+      const combined = [...appState.archivedCycles, ...detectedCycles]
+        .sort((a, b) => a.start.localeCompare(b.start));
+
+      for (let i = 0; i < combined.length; i++) {
+        if (i + 1 < combined.length) {
+          combined.at(i).cycleLength = diffDays(combined.at(i).start, combined.at(i + 1).start);
+        } else {
+          combined.at(i).cycleLength = null;
+        }
+      }
+      return combined;
+    }
+
+    function buildCycleObj(daysArr) {
+      const start = daysArr.at(0);
+      const end = daysArr.at(-1);
+      const periodLength = diffDays(start, end) + 1;
+      let maxPain = 0;
+      daysArr.forEach((d) => {
+        const p = Number(appState.logs[d]?.pain || 0);
+        if (p > maxPain) maxPain = p;
+      });
+      return { start, end, periodLength, maxPain, archived: false };
+    }
+    function getCycleMetrics(cycles) {
+      const validCycles = cycles
+        .map((c) => c.cycleLength)
+        .filter((len) => len && len >= 18 && len <= 60);
+
+      const recentCycles = validCycles.slice(-6);
+      const avgCycle = recentCycles.length > 0
+        ? Math.round(recentCycles.reduce((a, b) => a + b, 0) / recentCycles.length)
+        : appState.defaultCycleLen;
+
+      const recentPeriods = cycles.slice(-6).map((c) => c.periodLength).filter((p) => p >= 1 && p <= 14);
+      const avgPeriod = recentPeriods.length > 0
+        ? Math.round(recentPeriods.reduce((a, b) => a + b, 0) / recentPeriods.length)
+        : appState.defaultPeriodLen;
+
+      return { avgCycle, avgPeriod };
+    }
+
+    function buildPhaseMap(cycles, avgCycle, avgPeriod) {
+      const map = {};
+      if (cycles.length === 0) return map;
+
+      cycles.forEach((c) => {
+        for (let d = 0; d < c.periodLength; d++) {
+          const ds = addDays(c.start, d);
+          map[ds] = { type: 'period', dayNum: d + 1 };
+        }
+        if (c.cycleLength && c.cycleLength >= 20) {
+          const nextStart = addDays(c.start, c.cycleLength);
+          const ovDay = addDays(nextStart, -14);
+          fillInterCyclePhases(map, addDays(c.start, c.periodLength), ovDay, nextStart);
+        }
+      });
+
+      const lastCycle = cycles.at(-1);
+      let cursorStart = lastCycle.start;
+      for (let i = 0; i < 6; i++) {
+        const nextStart = addDays(cursorStart, avgCycle);
+        const ovDay = addDays(nextStart, -14);
+        const folStart = i === 0 ? addDays(cursorStart, lastCycle.periodLength) : addDays(cursorStart, avgPeriod);
+        fillInterCyclePhases(map, folStart, ovDay, nextStart);
+
+        for (let p = 0; p < avgPeriod; p++) {
+          const pDate = addDays(nextStart, p);
+          if (!map[pDate]) {
+            map[pDate] = { type: 'periodPred', dayNum: p + 1 };
+          }
+        }
+        cursorStart = nextStart;
+      }
+      return map;
+    }
+
+    function fillInterCyclePhases(map, folStart, ovDay, nextStart) {
+      const ovStart = addDays(ovDay, -5);
+      const ovEnd = addDays(ovDay, 1);
+      let cur = folStart;
+      let guard = 0;
+      while (cur < nextStart && guard < 90) {
+        if (!map[cur]) {
+          if (cur >= ovStart && cur <= ovEnd) {
+            map[cur] = { type: 'ovulation', isPeak: cur === ovDay };
+          } else if (cur < ovStart) {
+            map[cur] = { type: 'follicular' };
+          } else {
+            map[cur] = { type: 'luteal' };
+          }
+        }
+        cur = addDays(cur, 1);
+        guard++;
+      }
+    }
+    function renderAll() {
+      const cycles = extractCycleHistory();
+      const { avgCycle, avgPeriod } = getCycleMetrics(cycles);
+      const phaseMap = buildPhaseMap(cycles, avgCycle, avgPeriod);
+      const todayStr = formatDateKey(new Date());
+
+      renderBanner(cycles, phaseMap, todayStr, avgCycle);
+      renderCalendar(phaseMap, todayStr);
+      renderSelectedDetail(phaseMap);
+    }
+
+    function renderBanner(cycles, phaseMap, todayStr, avgCycle) {
+      const mainEl = document.getElementById('bannerMain');
+      const subEl = document.getElementById('bannerSub');
+      const badgeEl = document.getElementById('bannerBadge');
+
+      if (cycles.length === 0) {
+        mainEl.textContent = '尚無經期紀錄';
+        subEl.textContent = '請點選日曆日期並記錄經血量以啟動預測';
+        badgeEl.textContent = '等待紀錄';
+        badgeEl.className = 'phase-pill phase-follicular';
+        return;
+      }
+
+      const todayPhase = phaseMap[todayStr];
+      const guide = PHASE_CARE_GUIDE[todayPhase?.type || 'follicular'];
+      badgeEl.textContent = guide.label;
+      badgeEl.className = `phase-pill ${guide.css}`;
+
+      if (todayPhase?.type === 'period') {
+        mainEl.textContent = `生理期第 ${todayPhase.dayNum} 天`;
+        subEl.textContent = `平均週期 ${avgCycle} 天｜請留意保暖與鐵質補充`;
+      } else {
+        const lastStart = cycles.at(-1).start;
+        const nextPred = addDays(lastStart, avgCycle);
+        const remain = diffDays(todayStr, nextPred);
+        if (remain > 0) {
+          mainEl.textContent = `距離下次經期約 ${remain} 天`;
+          subEl.textContent = `預計下次開始日：${nextPred}`;
+        } else if (remain === 0) {
+          mainEl.textContent = '預計今日經期報到';
+          subEl.textContent = '若已來潮請點擊下方紀錄經血量';
+        } else {
+          mainEl.textContent = `經期已延遲 ${Math.abs(remain)} 天`;
+          subEl.textContent = `原預計 ${nextPred}｜壓力或作息可能影響排卵`;
+        }
+      }
+    }
+
+    function renderCalendar(phaseMap, todayStr) {
+      const year = currentViewDate.getFullYear();
+      const month = currentViewDate.getMonth();
+      document.getElementById('calMonthTitle').textContent = `${year}年 ${month + 1}月`;
+
+      const firstWeekday = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const grid = document.getElementById('daysGrid');
+      grid.innerHTML = '';
+
+      for (let i = 0; i < firstWeekday; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'day-cell empty';
+        grid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const cell = document.createElement('div');
+        cell.className = 'day-cell';
+        if (dStr === todayStr) cell.classList.add('today');
+        if (dStr === selectedDateStr) cell.classList.add('selected');
+
+        const pInfo = phaseMap[dStr];
+        let tagText = '';
+        if (pInfo) {
+          cell.classList.add(pInfo.isPeak ? 'phase-ovulation-peak' : PHASE_CARE_GUIDE[pInfo.type].css);
+          if (pInfo.type === 'period') tagText = `經D${pInfo.dayNum}`;
+          else if (pInfo.type === 'periodPred') tagText = `預D${pInfo.dayNum}`;
+          else if (pInfo.isPeak) tagText = '排卵日';
+          else if (pInfo.type === 'ovulation') tagText = '易孕期';
+          else if (pInfo.type === 'luteal') tagText = '黃體期';
+          else if (pInfo.type === 'follicular') tagText = '濾泡期';
+        }
+
+        const log = appState.logs[dStr];
+        const hasNote = log && (log.pain > 0 || (log.symptoms && log.symptoms.length > 0) || log.note || (log.mucus && log.mucus !== 'none'));
+
+        cell.innerHTML = `
+          <span class="day-num">${day}</span>
+          <span class="day-tag">${tagText}</span>
+          <span class="day-dots">${hasNote ? '<i class="dot"></i>' : ''}</span>
+        `;
+        cell.addEventListener('click', () => {
+          selectedDateStr = dStr;
+          renderAll();
+        });
+        grid.appendChild(cell);
+      }
+    }
+    function renderSelectedDetail(phaseMap) {
+      document.getElementById('selectedDateTitle').textContent = selectedDateStr;
+      const pInfo = phaseMap[selectedDateStr];
+      const guide = PHASE_CARE_GUIDE[pInfo?.type || 'follicular'];
+
+      const tagEl = document.getElementById('selectedPhaseTag');
+      tagEl.textContent = pInfo?.isPeak ? '排卵高峰日' : guide.label;
+      tagEl.className = `phase-pill ${guide.css}`;
+
+      document.getElementById('selectedCareTips').innerHTML = `
+        <strong>${guide.title}</strong>
+        <span>${guide.tip}</span>
+      `;
+
+      const log = appState.logs[selectedDateStr];
+      const summaryEl = document.getElementById('selectedLogSummary');
+      if (!log) {
+        summaryEl.textContent = '尚無當日健康紀錄。';
+      } else {
+        const flowMap = { none: '無經血', spotting: '點滴微量', light: '量少', medium: '量中', heavy: '量多' };
+        const painMap = ['無不適', '輕微悶痛', '中度疼痛', '劇烈疼痛'];
+        const mucusMap = { none: '', creamy: '乳白分泌物', eggwhite: '蛋清拉絲分泌物', watery: '水狀分泌物' };
+        const parts = [];
+        if (log.flow && log.flow !== 'none') parts.push(`經血：${flowMap[log.flow]}`);
+        if (log.pain > 0) parts.push(`痛經：${painMap[log.pain]}`);
+        if (log.mucus && log.mucus !== 'none') parts.push(`分泌物：${mucusMap[log.mucus]}`);
+        if (log.symptoms?.length) parts.push(`症狀：${log.symptoms.join('、')}`);
+        if (log.note) parts.push(`備註：${log.note}`);
+        summaryEl.textContent = parts.length ? `已紀錄｜${parts.join(' ｜ ')}` : '已建立空白紀錄';
+      }
+    }
+
+    function openLogDrawer() {
+      document.getElementById('logDrawerTitle').textContent = `紀錄 ${selectedDateStr}`;
+      const log = appState.logs[selectedDateStr] || { flow: 'none', pain: 0, mucus: 'none', symptoms: [], note: '' };
+
+      setSingleChip('flowChips', log.flow || 'none');
+      setSingleChip('painChips', String(log.pain || 0));
+      setSingleChip('mucusChips', log.mucus || 'none');
+
+      document.querySelectorAll('#symptomChips .chip').forEach((btn) => {
+        btn.classList.toggle('active', (log.symptoms || []).includes(btn.dataset.sym));
+      });
+      document.getElementById('noteInput').value = log.note || '';
+      document.getElementById('logDrawer').classList.add('open');
+    }
+
+    function setSingleChip(containerId, val) {
+      document.querySelectorAll(`#${containerId} .chip`).forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.val === val);
+      });
+    }
+
+    function getSingleChip(containerId) {
+      const active = document.querySelector(`#${containerId} .chip.active`);
+      return active ? active.dataset.val : 'none';
+    }
+
+    function saveCurrentLog() {
+      const flow = getSingleChip('flowChips');
+      const pain = Number(getSingleChip('painChips')) || 0;
+      const mucus = getSingleChip('mucusChips');
+      const symptoms = Array.from(document.querySelectorAll('#symptomChips .chip.active')).map((b) => b.dataset.sym);
+      const note = document.getElementById('noteInput').value.trim();
+
+      if (flow === 'none' && pain === 0 && mucus === 'none' && symptoms.length === 0 && !note) {
+        delete appState.logs[selectedDateStr];
+      } else {
+        appState.logs[selectedDateStr] = { flow, pain, mucus, symptoms, note };
+      }
+
+      saveAll();
+      document.getElementById('logDrawer').classList.remove('open');
+      renderAll();
+      showToast('✅ 當日生理紀錄已儲存');
+    }
+    function openStatsDrawer() {
+      const cycles = extractCycleHistory();
+      const { avgCycle, avgPeriod } = getCycleMetrics(cycles);
+
+      document.getElementById('statAvgCycle').textContent = `${avgCycle} 天`;
+      document.getElementById('statAvgPeriod').textContent = `${avgPeriod} 天`;
+
+      const alertBox = document.getElementById('healthAlertBox');
+      const alerts = [];
+      if (cycles.length >= 2) {
+        if (avgCycle < 21) alerts.push('平均週期短於 21 天（頻發月經）');
+        if (avgCycle > 35) alerts.push('平均週期長於 35 天（稀發月經）');
+      }
+      if (avgPeriod > 7) alerts.push('平均經期天數超過 7 天（經期過長）');
+
+      if (alerts.length > 0) {
+        alertBox.style.display = 'block';
+        alertBox.innerHTML = `<strong>🩺 婦科健康觀察提醒</strong><span>偵測到${alerts.join('、')}。若非近期壓力或作息劇變所致，建議攜帶下方匯出的歷史摘要諮詢婦產科醫師。</span>`;
+      } else {
+        alertBox.style.display = 'none';
+      }
+
+      const listEl = document.getElementById('cycleHistoryList');
+      if (cycles.length === 0) {
+        listEl.innerHTML = '<div style="padding:8px 0;">尚無完整經期紀錄。</div>';
+      } else {
+        const rev = [...cycles].reverse();
+        listEl.innerHTML = rev.map((c) => {
+          const cLen = c.cycleLength ? `｜週期 ${c.cycleLength} 天` : '｜進行中/最新';
+          const tag = c.archived ? ' [已歸檔]' : '';
+          return `<div style="padding:8px 0; border-bottom:1px solid var(--border-color);">
+            <strong>${c.start} ～ ${c.end}</strong>（經期 ${c.periodLength} 天${cLen}）${tag}
+          </div>`;
+        }).join('');
+      }
+      document.getElementById('statsDrawer').classList.add('open');
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCyclesCsv() {
+      const cycles = extractCycleHistory();
+      if (cycles.length === 0) {
+        showToast('尚無經期紀錄可匯出');
+        return;
+      }
+      const painLabels = ['無', '輕微', '中度', '劇烈'];
+      const rows = [['經期開始日', '經期結束日', '經期天數', '週期間隔天數', '最高痛經程度', '資料狀態']];
+      cycles.forEach((c) => {
+        rows.push([
+          c.start,
+          c.end,
+          c.periodLength,
+          c.cycleLength || '最新週期',
+          painLabels[c.maxPain || 0] || '無',
+          c.archived ? '已壓縮歸檔' : '完整明細'
+        ]);
+      });
+      const csvBody = '\uFEFF' + rows.map((r) => r.join(',')).join('\r\n');
+      downloadFile(csvBody, `LunaCare_經期歷史_${formatDateKey(new Date())}.csv`, 'text/csv;charset=utf-8;');
+      showToast('📊 已匯出 Excel 相容 CSV 檔');
+    }
+
+    function exportCyclesTxt() {
+      const cycles = extractCycleHistory();
+      if (cycles.length === 0) {
+        showToast('尚無經期紀錄可匯出');
+        return;
+      }
+      const { avgCycle, avgPeriod } = getCycleMetrics(cycles);
+      const lines = [
+        '=== LunaCare 婦科看診生理週期摘要 ===',
+        `匯出日期：${formatDateKey(new Date())}`,
+        `平均週期長度：${avgCycle} 天｜平均經期天數：${avgPeriod} 天`,
+        '----------------------------------------'
+      ];
+      [...cycles].reverse().forEach((c, idx) => {
+        const cTxt = c.cycleLength ? `週期間隔 ${c.cycleLength} 天` : '最新一筆週期';
+        lines.push(`${idx + 1}. 開始：${c.start} ｜ 結束：${c.end} ｜ 經期 ${c.periodLength} 天 ｜ ${cTxt}`);
+      });
+      downloadFile(lines.join('\n'), `LunaCare_看診摘要_${formatDateKey(new Date())}.txt`, 'text/plain;charset=utf-8;');
+      showToast('📄 已匯出看診摘要 TXT 檔');
+    }
+    function exportJsonBackup() {
+      const payload = {
+        app: 'LunaCare',
+        version: APP_VERSION,
+        exportedAt: new Date().toISOString(),
+        data: appState
+      };
+      downloadFile(JSON.stringify(payload, null, 2), `LunaCare_完整備份_${formatDateKey(new Date())}.json`, 'application/json');
+      showToast('📤 已匯出完整 JSON 備份');
+    }
+
+    function importJsonBackup(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const incoming = parsed.data || parsed;
+          if (!incoming || typeof incoming.logs !== 'object') {
+            throw new Error('格式不符');
+          }
+          appState = {
+            theme: incoming.theme || 'light',
+            defaultCycleLen: Number(incoming.defaultCycleLen) || 28,
+            defaultPeriodLen: Number(incoming.defaultPeriodLen) || 5,
+            logs: incoming.logs || {},
+            archivedCycles: Array.isArray(incoming.archivedCycles) ? incoming.archivedCycles : []
+          };
+          saveAll();
+          applyTheme();
+          renderAll();
+          updateStorageMetric();
+          showToast('✅ JSON 備份還原成功');
+        } catch (err) {
+          showToast('❌ 備份檔案格式錯誤，無法匯入');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function archiveOldRecords() {
+      const cutoffDate = addDays(formatDateKey(new Date()), -365);
+      const oldFlowDays = [];
+      const oldAllKeys = [];
+
+      Object.entries(appState.logs).forEach((entry) => {
+        const dStr = entry.at(0);
+        const val = entry.at(1);
+        if (dStr < cutoffDate) {
+          oldAllKeys.push(dStr);
+          if (val && val.flow && val.flow !== 'none') {
+            oldFlowDays.push(dStr);
+          }
+        }
+      });
+
+      if (oldAllKeys.length === 0) {
+        showToast('目前沒有超過 1 年的舊每日紀錄可歸檔');
+        updateStorageMetric();
+        return;
+      }
+
+      oldFlowDays.sort((a, b) => a.localeCompare(b));
+      let grp = [];
+      const newArchives = [];
+      for (const dStr of oldFlowDays) {
+        if (grp.length === 0) {
+          grp.push(dStr);
+        } else if (diffDays(grp.at(-1), dStr) <= 2) {
+          grp.push(dStr);
+        } else {
+          const obj = buildCycleObj(grp);
+          obj.archived = true;
+          newArchives.push(obj);
+          grp = [dStr];
+        }
+      }
+      if (grp.length > 0) {
+        const obj = buildCycleObj(grp);
+        obj.archived = true;
+        newArchives.push(obj);
+      }
+
+      appState.archivedCycles = [...appState.archivedCycles, ...newArchives];
+      oldAllKeys.forEach((k) => delete appState.logs[k]);
+
+      saveAll();
+      renderAll();
+      updateStorageMetric();
+      showToast(`🗜️ 已壓縮 ${oldAllKeys.length} 筆舊明細為 ${newArchives.length} 筆歷史摘要`);
+    }
+    let patternMode = 'unlock';
+    let tempFirstPattern = '';
+    let activeNodes = [];
+    let isDrawingPattern = false;
+    let pointerPos = null;
+
+    async function sha256Hex(text) {
+      const enc = new TextEncoder().encode(text);
+      const buf = await crypto.subtle.digest('SHA-256', enc);
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function openLockOverlay(mode) {
+      const savedHash = localStorage.getItem(STORAGE_KEYS.PATTERN_HASH);
+      if (mode === 'unlock' && !savedHash) return;
+
+      patternMode = mode;
+      tempFirstPattern = '';
+      activeNodes = [];
+      isDrawingPattern = false;
+      pointerPos = null;
+
+      const titleEl = document.getElementById('lockTitle');
+      const subEl = document.getElementById('lockSub');
+      const cancelBtn = document.getElementById('lockCancelBtn');
+
+      if (mode === 'unlock') {
+        titleEl.textContent = 'LunaCare 隱私保護';
+        subEl.textContent = '請滑動連接九宮格手勢以解鎖';
+        cancelBtn.style.display = 'none';
+      } else {
+        titleEl.textContent = '設定螢幕解鎖手勢';
+        subEl.textContent = '請滑動連接至少 4 個圓點';
+        cancelBtn.style.display = 'inline-block';
+      }
+
+      document.getElementById('lockOverlay').classList.add('active');
+      drawPatternCanvas();
+    }
+
+    function getNodeCoords() {
+      const coords = [];
+      const offsets =;
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          coords.push({ id: r * 3 + c + 1, x: offsets.at(c), y: offsets.at(r) });
+        }
+      }
+      return coords;
+    }
+
+    function drawPatternCanvas() {
+      const canvas = document.getElementById('patternCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const nodes = getNodeCoords();
+
+      if (activeNodes.length > 0) {
+        ctx.strokeStyle = '#9E7B8F';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        activeNodes.forEach((id, idx) => {
+          const n = nodes.at(id - 1);
+          if (idx === 0) ctx.moveTo(n.x, n.y);
+          else ctx.lineTo(n.x, n.y);
+        });
+        if (isDrawingPattern && pointerPos) {
+          ctx.lineTo(pointerPos.x, pointerPos.y);
+        }
+        ctx.stroke();
+      }
+
+      nodes.forEach((n) => {
+        const selected = activeNodes.includes(n.id);
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, selected ? 18 : 14, 0, Math.PI * 2);
+        ctx.fillStyle = selected ? 'rgba(158, 123, 143, 0.22)' : 'rgba(150, 140, 145, 0.14)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 6, 0, Math.PI * 2);
+        ctx.fillStyle = selected ? '#9E7B8F' : '#8A7E83';
+        ctx.fill();
+      });
+    }
+
+    function initPatternEvents() {
+      const canvas = document.getElementById('patternCanvas');
+      const nodes = getNodeCoords();
+
+      const getCanvasPt = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - rect.left) * (canvas.width / rect.width),
+          y: (e.clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      const checkHit = (pt) => {
+        for (const n of nodes) {
+          if (!activeNodes.includes(n.id) && Math.hypot(pt.x - n.x, pt.y - n.y) < 26) {
+            activeNodes.push(n.id);
+          }
+        }
+      };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        activeNodes = [];
+        isDrawingPattern = true;
+        pointerPos = getCanvasPt(e);
+        checkHit(pointerPos);
+        drawPatternCanvas();
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isDrawingPattern) return;
+        pointerPos = getCanvasPt(e);
+        checkHit(pointerPos);
+        drawPatternCanvas();
+      });
+
+      canvas.addEventListener('pointerup', async () => {
+        if (!isDrawingPattern) return;
+        isDrawingPattern = false;
+        pointerPos = null;
+        drawPatternCanvas();
+        await handlePatternComplete(activeNodes.join('-'));
+        activeNodes = [];
+        drawPatternCanvas();
+      });
+    }
+
+    async function handlePatternComplete(seq) {
+      if (!seq) return;
+      const subEl = document.getElementById('lockSub');
+      if (patternMode === 'unlock') {
+        const hash = await sha256Hex('lunacare_salt_' + seq);
+        if (hash === localStorage.getItem(STORAGE_KEYS.PATTERN_HASH)) {
+          document.getElementById('lockOverlay').classList.remove('active');
+          showToast('🔓 已解鎖');
+        } else {
+          subEl.textContent = '❌ 手勢不符，請重試';
+        }
+      } else if (patternMode === 'setup') {
+        if (activeNodes.length < 4) {
+          subEl.textContent = '⚠️ 請至少連接 4 個圓點';
+          return;
+        }
+        tempFirstPattern = seq;
+        patternMode = 'confirm';
+        subEl.textContent = '請再繪製一次相同手勢以確認';
+      } else if (patternMode === 'confirm') {
+        if (seq === tempFirstPattern) {
+          const hash = await sha256Hex('lunacare_salt_' + seq);
+          localStorage.setItem(STORAGE_KEYS.PATTERN_HASH, hash);
+          document.getElementById('lockOverlay').classList.remove('active');
+          updatePatternUI();
+          showToast('🔒 九宮格手勢鎖已啟用');
+        } else {
+          patternMode = 'setup';
+          tempFirstPattern = '';
+          subEl.textContent = '❌ 兩次手勢不一致，請重新設定';
+        }
+      }
+    }
+    async function clearSwAndCaches() {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+    }
+
+    async function checkSmartUpdate(isManual = false) {
+      try {
+        const baseFile = './index.html';
+        const headUrl = `${baseFile}?head=${Date.now()}`;
+        const headRes = await fetch(headUrl, { method: 'HEAD', cache: 'no-store' });
+        if (!headRes.ok) {
+          if (isManual) showToast('⚠️ 目前離線或無法連線伺服器');
+          return;
+        }
+
+        const etag = headRes.headers.get('ETag') || '';
+        const lastMod = headRes.headers.get('Last-Modified') || '';
+        const contentLen = headRes.headers.get('Content-Length') || '';
+        const newSig = `${etag}|${lastMod}|${contentLen}`;
+        const oldSig = localStorage.getItem(STORAGE_KEYS.REMOTE_SIG);
+
+        if (!isManual && oldSig && oldSig === newSig) {
+          return;
+        }
+
+        const getRes = await fetch(`${baseFile}?nocache=${Date.now()}`, { cache: 'no-store' });
+        if (!getRes.ok) return;
+        const htmlText = await getRes.text();
+        const newHash = await sha256Hex(htmlText);
+        const oldHash = localStorage.getItem(STORAGE_KEYS.APP_HASH);
+
+        localStorage.setItem(STORAGE_KEYS.REMOTE_SIG, newSig);
+
+        if (!oldHash) {
+          localStorage.setItem(STORAGE_KEYS.APP_HASH, newHash);
+          if (isManual) showToast('✅ 目前已是最新版本');
+          return;
+        }
+
+        if (newHash !== oldHash) {
+          localStorage.setItem(STORAGE_KEYS.APP_HASH, newHash);
+          showToast('🎉 發現新版本,正在為您自動更新...', 4000);
+          await clearSwAndCaches();
+          setTimeout(() => {
+            window.location.reload();
+          }, 1200);
+        } else if (isManual) {
+          showToast('✅ 已驗證內容指紋，目前為最新版本');
+        }
+      } catch (err) {
+        if (isManual) showToast('⚠️ 檢查更新失敗，請確認網路連線');
+      }
+    }
+
+    async function forceCleanUpdate() {
+      showToast('🔄 正在清除快取並重新載入...', 3000);
+      localStorage.removeItem(STORAGE_KEYS.REMOTE_SIG);
+      localStorage.removeItem(STORAGE_KEYS.APP_HASH);
+      await clearSwAndCaches();
+      setTimeout(() => {
+        window.location.reload();
+      }, 800);
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', appState.theme === 'dark' ? 'dark' : 'light');
+    }
+
+    function updatePatternUI() {
+      const hasLock = Boolean(localStorage.getItem(STORAGE_KEYS.PATTERN_HASH));
+      document.getElementById('patternStatusText').textContent = hasLock ? '目前狀態：已啟用九宮格手勢鎖' : '目前狀態：未啟用';
+      document.getElementById('removePatternBtn').style.display = hasLock ? 'block' : 'none';
+    }
+
+    function bindEvents() {
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        currentViewDate = new Date(currentViewDate.getFullYear(), currentViewDate.getMonth() - 1, 1);
+        renderAll();
+      });
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        currentViewDate = new Date(currentViewDate.getFullYear(), currentViewDate.getMonth() + 1, 1);
+        renderAll();
+      });
+      document.getElementById('todayBtn').addEventListener('click', () => {
+        const now = new Date();
+        currentViewDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        selectedDateStr = formatDateKey(now);
+        renderAll();
+      });
+
+      document.getElementById('openLogDrawerBtn').addEventListener('click', openLogDrawer);
+      document.getElementById('saveLogBtn').addEventListener('click', saveCurrentLog);
+      document.getElementById('clearLogBtn').addEventListener('click', () => {
+        delete appState.logs[selectedDateStr];
+        saveAll();
+        document.getElementById('logDrawer').classList.remove('open');
+        renderAll();
+        showToast('🗑️ 已清除當日紀錄');
+      });
+
+      document.getElementById('openStatsBtn').addEventListener('click', openStatsDrawer);
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCyclesCsv);
+      document.getElementById('exportTxtBtn').addEventListener('click', exportCyclesTxt);
+
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        updateStorageMetric();
+        updatePatternUI();
+        document.getElementById('settingsDrawer').classList.add('open');
+      });
+
+      document.getElementById('toggleThemeBtn').addEventListener('click', () => {
+        appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+        saveAll();
+        applyTheme();
+      });
+
+      document.getElementById('setupPatternBtn').addEventListener('click', () => {
+        document.getElementById('settingsDrawer').classList.remove('open');
+        openLockOverlay('setup');
+      });
+      document.getElementById('removePatternBtn').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEYS.PATTERN_HASH);
+        updatePatternUI();
+        showToast('🔓 已關閉手勢鎖');
+      });
+      document.getElementById('lockCancelBtn').addEventListener('click', () => {
+        document.getElementById('lockOverlay').classList.remove('active');
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJsonBackup);
+      document.getElementById('importJsonBtn').addEventListener('click', () => {
+        document.getElementById('importFileInput').click();
+      });
+      document.getElementById('importFileInput').addEventListener('change', (e) => {
+        importJsonBackup(e.target.files.at(0));
+        e.target.value = '';
+      });
+      document.getElementById('archiveOldBtn').addEventListener('click', archiveOldRecords);
+      document.getElementById('forceUpdateBtn').addEventListener('click', forceCleanUpdate);
+
+      document.querySelectorAll('.close-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById(btn.dataset.close).classList.remove('open');
+        });
+      });
+
+      ['flowChips', 'painChips', 'mucusChips'].forEach((cid) => {
+        document.querySelectorAll(`#${cid} .chip`).forEach((btn) => {
+          btn.addEventListener('click', () => setSingleChip(cid, btn.dataset.val));
+        });
+      });
+
+      document.querySelectorAll('#symptomChips .chip').forEach((btn) => {
+        btn.addEventListener('click', () => btn.classList.toggle('active'));
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          lastBackgroundTime = Date.now();
+        } else if (document.visibilityState === 'visible') {
+          const elapsed = Date.now() - lastBackgroundTime;
+          if (lastBackgroundTime > 0 && elapsed > BG_COOLDOWN_MS) {
+            openLockOverlay('unlock');
+            checkSmartUpdate(false);
+          }
+        }
+      });
+    }
+
+    (function initApp() {
+      applyTheme();
+      initPatternEvents();
+      bindEvents();
+      renderAll();
+      openLockOverlay('unlock');
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      checkSmartUpdate(false);
+    })();
+  </script>
+</body>
+</html>
