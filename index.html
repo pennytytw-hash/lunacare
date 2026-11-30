@@ -840,6 +840,7 @@
         </div>
       </div>
       <div class="pain-comfort-box" id="painComfortBox"></div>
+      <div class="pain-comfort-box" id="mucusComfortBox"></div>
       <div class="care-tips" id="selectedCareTips">
         <strong>🌿 今日婦科照護與注意事項</strong>
         <span>請選擇日期檢視對應階段的生理變化與照護建議。</span>
@@ -1782,7 +1783,7 @@
         if (pLevel >= 2) {
           const titleTxt = pLevel === 3
             ? '🤍 辛苦了，劇烈經痛時請好好照顧自己'
-            : '🌷 暖心舒緩建議（中度不適）';
+            : '🌷 舒緩建議（中度不適）';
           const bodyTxt = pLevel === 3
             ? '建議先放下手邊勞務多臥床休息，可用熱敷袋溫敷下腹、小口飲用溫熱開水或黑糖薑茶，並依醫囑服用止痛藥；若疼痛持續加劇或止痛藥無法緩解，請務必讓婦產科醫師為您檢查評估。'
             : '骨盆腔收縮容易帶來緊繃與疲憊感，建議適度熱敷下腹部、放慢步調並避免生冷與咖啡因飲品；若需要止痛藥輔助也別勉強忍耐，早點休息會舒服許多。';
@@ -1791,6 +1792,32 @@
         } else {
           comfortBox.style.display = 'none';
           comfortBox.innerHTML = '';
+        }
+      }
+
+      const mucusBox = document.getElementById('mucusComfortBox');
+      if (mucusBox) {
+        const mucusAdviceMap = {
+          curdy: {
+            title: '🌷 私密處呵護提醒（白色豆腐渣狀分泌物）',
+            body: '這類分泌物常見於念珠菌感染（尤其在熬夜、壓力大或抵抗力下降時容易發生）。建議先穿著寬鬆透氣的純棉內褲、暫停使用護墊與甜食，清水清洗外陰即可（切勿灌洗陰道），並預約婦產科開立專用塞劑或藥膏即可很快改善。'
+          },
+          yellow_green: {
+            title: '🌷 私密處呵護提醒（黃綠色／泡沫狀分泌物）',
+            body: '黃綠色或泡沫狀分泌物常提示陰道或子宮頸發炎感染（如滴蟲或混合菌感染）。這段期間請避免性行為與泡澡，保持外陰乾爽透氣，建議儘早至婦產科由醫師檢查並完成完整療程（部分感染需伴侶同步治療才能避免反覆復發）。'
+          },
+          odor_itch: {
+            title: '🌷 私密處呵護提醒（魚腥異味／外陰搔癢）',
+            body: '分泌物出現異味或搔癢多與陰道酸鹼值失衡（如細菌性陰道炎）或局部刺激有關。請避免使用香氛洗劑或熱水過度搓洗、勿自行購買成藥，溫水沖洗外陰並保持通風，若持續超過 2～3 天建議請婦產科醫師對症調理。'
+          }
+        };
+        const mInfo = log?.mucus ? mucusAdviceMap[log.mucus] : null;
+        if (mInfo) {
+          mucusBox.style.display = 'block';
+          mucusBox.innerHTML = `<strong>${mInfo.title}</strong><div style="margin-top:3px;">${mInfo.body}</div>`;
+        } else {
+          mucusBox.style.display = 'none';
+          mucusBox.innerHTML = '';
         }
       }
 
