@@ -1460,6 +1460,11 @@
       };
 
       const isInsideAnyPeriod = (dStr) => cycles.some((c) => dStr >= c.start && dStr <= c.end);
+      const isPremenstrualSpot = (dStr) => cycles.some((c) => {
+        const gapBeforeStart = diffDays(dStr, c.start);
+        return gapBeforeStart >= 1 && gapBeforeStart <= 3;
+      });
+      const premenstrualSpotDays = new Array();
 
       Object.entries(appState.logs)
         .filter((entry) => entry.at(0) >= cutoff90)
@@ -1470,11 +1475,15 @@
           if (!lg) return;
 
           if (lg.flow === 'spotting' && !isInsideAnyPeriod(dStr)) {
-            imbEvents.push({
-              date: dStr,
-              postCoital: Array.isArray(lg.symptoms) && lg.symptoms.includes('性行為後出血'),
-              hasEggwhite: lg.mucus === 'eggwhite'
-            });
+            if (isPremenstrualSpot(dStr)) {
+              premenstrualSpotDays.push(dStr);
+            } else {
+              imbEvents.push({
+                date: dStr,
+                postCoital: Array.isArray(lg.symptoms) && lg.symptoms.includes('性行為後出血'),
+                hasEggwhite: lg.mucus === 'eggwhite'
+              });
+            }
           }
           if (lg.mucus && abnormalMucusMap[lg.mucus]) {
             abnormalMucusEvents.push({ date: dStr, label: abnormalMucusMap[lg.mucus] });
