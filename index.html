@@ -382,6 +382,26 @@
       line-height: 1.3;
     }
 
+    .file-btn-wrap {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .file-btn-wrap .secondary-btn {
+      width: 100%;
+    }
+
+    .file-btn-wrap input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      z-index: 2;
+    }
+
     .flow-guide-box {
       margin-top: 8px;
       padding: 8px 11px;
@@ -769,13 +789,17 @@
         <label class="form-label">💾 備份與空間管理</label>
         <div class="btn-grid-2">
           <button class="secondary-btn" id="exportJsonBtn">📤 匯出 JSON 備份</button>
-          <button class="secondary-btn" id="importJsonBtn">📥 匯入 JSON 還原</button>
-          <button class="secondary-btn" id="importCsvBtn">📊 匯入 Excel (.csv)</button>
+          <div class="file-btn-wrap">
+            <button type="button" class="secondary-btn" id="importJsonBtn">📥 匯入 JSON 還原</button>
+            <input type="file" id="importFileInput" accept=".json,application/json,*/*" />
+          </div>
+          <div class="file-btn-wrap">
+            <button type="button" class="secondary-btn" id="importCsvBtn">📊 匯入 Excel (.csv)</button>
+            <input type="file" id="importCsvInput" accept="*/*" />
+          </div>
           <button class="secondary-btn" id="downloadCsvSampleBtn">📄 下載匯入範例</button>
           <button class="secondary-btn" id="archiveOldBtn" style="grid-column: span 2;">🗜️ 壓縮歸檔 1 年前舊每日細節</button>
         </div>
-        <input type="file" id="importFileInput" accept=".json,application/json,*/*" style="display:none;" />
-        <input type="file" id="importCsvInput" accept=".csv,.txt,text/csv,text/plain,*/*" style="display:none;" />
       </div>
 
       <div class="form-group">
@@ -1874,18 +1898,14 @@
       });
 
       document.getElementById('exportJsonBtn').addEventListener('click', exportJsonBackup);
-      document.getElementById('importJsonBtn').addEventListener('click', () => {
-        document.getElementById('importFileInput').click();
-      });
       document.getElementById('importFileInput').addEventListener('change', (e) => {
-        importJsonBackup(e.target.files.at(0));
+        const file = e.target.files && e.target.files.at(0);
+        if (file) importJsonBackup(file);
         e.target.value = '';
       });
-      document.getElementById('importCsvBtn').addEventListener('click', () => {
-        document.getElementById('importCsvInput').click();
-      });
       document.getElementById('importCsvInput').addEventListener('change', (e) => {
-        importCyclesCsv(e.target.files.at(0));
+        const file = e.target.files && e.target.files.at(0);
+        if (file) importCyclesCsv(file);
         e.target.value = '';
       });
       document.getElementById('downloadCsvSampleBtn').addEventListener('click', downloadCsvSample);
