@@ -1300,14 +1300,103 @@
 
     function downloadCsvSample() {
       const sampleRows = [
-        ['經期開始日', '經期結束日', '經期天數(選填)'],
-        ['2026-09-10', '2026-09-14', '5'],
-        ['2026-10-08', '2026-10-12', '5'],
-        ['2026-11-05', '', '5']
+        ['經期開始日(必填)', '經期結束日(選填)', '經期天數(選填)', '經血量(單一值或每天用/隔開:點滴/少/中/多)'],
+        ['2026-09-10', '', '5', '少/中/多/少/點滴'],
+        ['2026-10-08', '2026-10-12', '', '量多'],
+        ['2026-11-05', '', '', '中/多/多/少/點滴/點滴']
       ];
       const csvContent = '\uFEFF' + sampleRows.map((r) => r.join(',')).join('\r\n');
       downloadFile(csvContent, 'LunaCare_匯入範例檔.csv', 'text/csv;charset=utf-8;');
       showToast('📄 已下載 Excel 匯入範例檔');
+    }
+
+    function parseFlowToken(raw) {
+      const s = String(raw || '').trim().toLowerCase();
+      if (!s) return 'medium';
+      if (s.includes('點滴') || s.includes('微') || s === 'spotting') return 'spotting';
+      if (s.includes('少') || s === 'light') return 'light';
+      if (s.includes('多') || s === 'heavy') return 'heavy';
+      return 'medium';
+    }
+
+    function parseDailyFlowList(raw) {
+      const text = String(raw || '').trim();
+      if (!text) return new Array();
+      const parts = text.split(/[/、|\s]+/).map((p) => p.trim()).filter(Boolean);
+      return parts.map((p) => parseFlowToken(p));
+    }
+
+    function importCyclesCsv(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const text = String(e.target.result || '').replace(/^\uFEFF/, '');
+          const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          let importedDaysCount = 0;
+          let importedCyclesCount = 0;
+
+          for (const line of lines) {
+            const cols = line.split(',').map((c) => c.trim());
+            const startStr = normalizeDateToken(cols.at(0));
+            if (!startStr) continue;
+
+            const flowList = parseDailyFlowList(cols.at(3));
+            let endStr = normalizeDateToken(cols.at(1));
+            if (!endStr) {
+              const rawDays = Number(String(cols.at(2) || '').replace(/[^\d]/g, ''));
+              let span = appState.defaultPeriodLen;
+              if (rawDays >= 1 && rawDays <= 15) {
+                span = rawDays;
+              } else if (flowList.length > 1 && flowList.length <= 15) {
+                span = flowList.length;
+              }
+              endStr = addDays(startStr, span - 1);
+            }
+
+            const totalDays = diffDays(startStr, endStr) + 1;
+            if (totalDays < 1 || totalDays > 20) continue;
+
+            for (let i = 0; i < totalDays; i++) {
+              const dKey = addDays(startStr, i);
+              let dayFlow = 'medium';
+              if (flowList.length === 1) {
+                dayFlow = flowList.at(0);
+              } else if (flowList.length > 1) {
+                dayFlow = flowList.at(i) || flowList.at(-1);
+              }
+
+              if (!appState.logs[dKey]) {
+                appState.logs[dKey] = {
+                  flow: dayFlow,
+                  pain: 0,
+                  mucus: 'none',
+                  symptoms: new Array(),
+                  note: ''
+                };
+                importedDaysCount++;
+              } else if (!appState.logs[dKey].flow || appState.logs[dKey].flow === 'none') {
+                appState.logs[dKey].flow = dayFlow;
+                importedDaysCount++;
+              }
+            }
+            importedCyclesCount++;
+          }
+
+          if (importedCyclesCount === 0) {
+            showToast('⚠️ 未偵測到有效日期，請確認 A 欄為 YYYY-MM-DD 或 YYYY/MM/DD');
+            return;
+          }
+
+          saveAll();
+          renderAll();
+          updateStorageMetric();
+          showToast(`✅ 成功匯入 ${importedCyclesCount} 次經期（共 ${importedDaysCount} 天）`);
+        } catch (err) {
+          showToast('❌ CSV 讀取失敗，請確認檔案格式');
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
     }
 
     function exportCyclesTxt() {
@@ -1380,66 +1469,6 @@
       const d = Number(match.at(3));
       if (y < 1990 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return null;
       return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    }
-
-    function importCyclesCsv(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const text = String(e.target.result || '').replace(/^\uFEFF/, '');
-          const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-          let importedDaysCount = 0;
-          let importedCyclesCount = 0;
-
-          for (const line of lines) {
-            const cols = line.split(',').map((c) => c.trim());
-            const startStr = normalizeDateToken(cols.at(0));
-            if (!startStr) continue;
-
-            let endStr = normalizeDateToken(cols.at(1));
-            if (!endStr) {
-              const rawDays = Number(String(cols.at(2) || '').replace(/[^\d]/g, ''));
-              const span = rawDays >= 1 && rawDays <= 15 ? rawDays : appState.defaultPeriodLen;
-              endStr = addDays(startStr, span - 1);
-            }
-
-            const totalDays = diffDays(startStr, endStr) + 1;
-            if (totalDays < 1 || totalDays > 20) continue;
-
-            for (let i = 0; i < totalDays; i++) {
-              const dKey = addDays(startStr, i);
-              if (!appState.logs[dKey]) {
-                appState.logs[dKey] = {
-                  flow: 'medium',
-                  pain: 0,
-                  mucus: 'none',
-                  symptoms: new Array(),
-                  note: ''
-                };
-                importedDaysCount++;
-              } else if (!appState.logs[dKey].flow || appState.logs[dKey].flow === 'none') {
-                appState.logs[dKey].flow = 'medium';
-                importedDaysCount++;
-              }
-            }
-            importedCyclesCount++;
-          }
-
-          if (importedCyclesCount === 0) {
-            showToast('⚠️ 未偵測到有效日期，請確認 A 欄為 YYYY-MM-DD 或 YYYY/MM/DD');
-            return;
-          }
-
-          saveAll();
-          renderAll();
-          updateStorageMetric();
-          showToast(`✅ 成功匯入 ${importedCyclesCount} 次經期（共 ${importedDaysCount} 天）`);
-        } catch (err) {
-          showToast('❌ CSV 讀取失敗，請確認檔案格式');
-        }
-      };
-      reader.readAsText(file, 'UTF-8');
     }
 
     function archiveOldRecords() {
