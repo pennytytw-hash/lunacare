@@ -888,16 +888,25 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">💧 日常分泌物觀察（再點一次可取消）</label>
+        <label class="form-label">💧 分泌物觀察與異常警訊（再點一次可取消）</label>
         <div class="chip-group" id="mucusChips">
           <button type="button" class="chip" data-val="creamy">乳白色濃稠</button>
           <button type="button" class="chip" data-val="eggwhite">透明蛋清拉絲</button>
           <button type="button" class="chip" data-val="watery">水狀濕潤</button>
+          <button type="button" class="chip" data-val="curdy">⚠️ 白色豆腐渣狀</button>
+          <button type="button" class="chip" data-val="yellow_green">⚠️ 黃綠色/泡沫狀</button>
+          <button type="button" class="chip" data-val="odor_itch">⚠️ 魚腥異味/搔癢</button>
+        </div>
+        <div class="flow-guide-box">
+          <div>• <strong>乳白色濃稠</strong>：排卵後黃體期常見，無異味、無搔癢屬正常現象。</div>
+          <div>• <strong>透明蛋清拉絲</strong>：排卵期雌激素高峰表現，清澈可拉絲，代表受孕力最高窗口。</div>
+          <div>• <strong>水狀濕潤</strong>：排卵前後常見，無色無臭屬正常生理變化。</div>
+          <div>• <strong>⚠️ 異常警訊</strong>：若呈豆腐渣狀（常見念珠菌）、黃綠色泡沫（常見滴蟲）或灰白魚腥味伴隨外陰搔癢灼熱，建議至婦產科檢查，切勿自行灌洗陰道。</div>
         </div>
       </div>
 
       <div class="form-group">
-        <label class="form-label">🩺 身體與情緒症狀（可複選）</label>
+        <label class="form-label">🩺 身體症狀、用藥與生活干擾因子（可複選）</label>
         <div class="chip-group" id="symptomChips">
           <button type="button" class="chip" data-sym="血塊">血塊</button>
           <button type="button" class="chip" data-sym="腰痠背痛">腰痠背痛</button>
@@ -909,15 +918,18 @@
           <button type="button" class="chip" data-sym="腸胃不適">腸胃不適</button>
           <button type="button" class="chip" data-sym="服用止痛藥">服用止痛藥</button>
           <button type="button" class="chip" data-sym="熱敷緩解">熱敷緩解</button>
+          <button type="button" class="chip" data-sym="事後避孕藥">💊 事後避孕藥</button>
+          <button type="button" class="chip" data-sym="事前/調經藥">💊 事前/調經藥</button>
+          <button type="button" class="chip" data-sym="熬夜/時差/高壓">🌙 熬夜/時差/高壓</button>
+          <button type="button" class="chip" data-sym="生病/發燒">🤒 生病/發燒</button>
+          <button type="button" class="chip" data-sym="性行為後出血">⚠️ 性行為後出血</button>
         </div>
       </div>
 
       <div class="form-group" style="margin-bottom: 6px;">
-        <label class="form-label">📝 備註（服藥、作息、看診紀錄）</label>
-        <input type="text" id="noteInput" class="text-input" placeholder="例如：睡前熱敷、吃一顆止痛藥..." />
+        <label class="form-label">📝 備註（止痛藥種類/劑量、看診醫囑、作息變化）</label>
+        <input type="text" id="noteInput" class="text-input" placeholder="例如：吃布洛芬400mg一顆緩解、醫師開黃體素..." />
       </div>
-    </div>
-  </div>
 
   <!-- 週期統計與歷史紀錄抽屜 -->
   <div class="drawer-backdrop" id="statsDrawer">
@@ -1329,6 +1341,78 @@
       return { avgCycle, avgPeriod };
     }
 
+    function analyzeClinicalDetails(cycles) {
+      const lutealLens = new Array();
+      const recentSix = cycles.slice(-6);
+
+      for (let i = 0; i < recentSix.length - 1; i++) {
+        const curC = recentSix.at(i);
+        const nextC = recentSix.at(i + 1);
+        if (!curC.cycleLength || curC.cycleLength < 18 || curC.cycleLength > 60) continue;
+
+        let lastEggwhiteDate = null;
+        let scan = addDays(curC.start, curC.periodLength);
+        const limitEnd = addDays(nextC.start, -7);
+        while (scan <= limitEnd) {
+          if (appState.logs[scan]?.mucus === 'eggwhite') {
+            lastEggwhiteDate = scan;
+          }
+          scan = addDays(scan, 1);
+        }
+        if (lastEggwhiteDate) {
+          const lDays = diffDays(lastEggwhiteDate, nextC.start);
+          if (lDays >= 7 && lDays <= 20) {
+            lutealLens.push(lDays);
+          }
+        }
+      }
+
+      const avgLuteal = lutealLens.length > 0
+        ? Math.round(lutealLens.reduce((a, b) => a + b, 0) / lutealLens.length)
+        : null;
+
+      const cutoff90 = addDays(formatDateKey(new Date()), -90);
+      const imbEvents = new Array();
+      const abnormalMucusEvents = new Array();
+      const factorEvents = new Array();
+      const factorKeywords = ['事後避孕藥', '事前/調經藥', '熬夜/時差/高壓', '生病/發燒', '性行為後出血'];
+      const abnormalMucusMap = {
+        curdy: '白色豆腐渣狀',
+        yellow_green: '黃綠色/泡沫狀',
+        odor_itch: '魚腥異味/搔癢'
+      };
+
+      const isInsideAnyPeriod = (dStr) => cycles.some((c) => dStr >= c.start && dStr <= c.end);
+
+      Object.entries(appState.logs)
+        .filter((entry) => entry.at(0) >= cutoff90)
+        .sort((a, b) => a.at(0).localeCompare(b.at(0)))
+        .forEach((entry) => {
+          const dStr = entry.at(0);
+          const lg = entry.at(1);
+          if (!lg) return;
+
+          if (lg.flow === 'spotting' && !isInsideAnyPeriod(dStr)) {
+            imbEvents.push({
+              date: dStr,
+              postCoital: Array.isArray(lg.symptoms) && lg.symptoms.includes('性行為後出血'),
+              hasEggwhite: lg.mucus === 'eggwhite'
+            });
+          }
+          if (lg.mucus && abnormalMucusMap[lg.mucus]) {
+            abnormalMucusEvents.push({ date: dStr, label: abnormalMucusMap[lg.mucus] });
+          }
+          if (Array.isArray(lg.symptoms)) {
+            const matched = lg.symptoms.filter((s) => factorKeywords.includes(s));
+            if (matched.length > 0) {
+              factorEvents.push({ date: dStr, tags: matched });
+            }
+          }
+        });
+
+      return { avgLuteal, lutealSampleCount: lutealLens.length, imbEvents, abnormalMucusEvents, factorEvents };
+    }
+
         function buildPhaseMap(cycles, avgCycle, avgPeriod) {
       const map = {};
       const todayStr = formatDateKey(new Date());
@@ -1665,9 +1749,15 @@
       tagEl.textContent = pInfo?.isPeak ? '排卵高峰日' : guide.label;
       tagEl.className = `phase-pill ${guide.css}`;
 
+      const isIntermenstrualSpot = pInfo?.type === 'spotting';
+      const displayTitle = isIntermenstrualSpot ? '🩸 週期中點滴出血觀察' : guide.title;
+      const displayTip = isIntermenstrualSpot
+        ? '非正式經期的微量點滴出血，常見於排卵期雌激素短暫波動，但也可能與子宮頸息肉、糜爛、荷爾蒙藥物或著床出血有關。建議留意是否發生在「性行為後」，若連續多個週期出現建議請婦產科醫師檢查。'
+        : guide.tip;
+
       document.getElementById('selectedCareTips').innerHTML = `
-        <strong>${guide.title}</strong>
-        <span>${guide.tip}</span>
+        <strong>${displayTitle}</strong>
+        <span>${displayTip}</span>
       `;
 
       const log = appState.logs[selectedDateStr];
@@ -1710,7 +1800,15 @@
       } else {
         const flowMap = { none: '無經血', spotting: '點滴微量', light: '量少', medium: '量中', heavy: '量多' };
         const painMap = ['無不適', '輕微悶痛', '中度疼痛', '劇烈疼痛'];
-        const mucusMap = { none: '', creamy: '乳白色濃稠', eggwhite: '透明蛋清拉絲', watery: '水狀濕潤' };
+        const mucusMap = {
+          none: '',
+          creamy: '乳白色濃稠',
+          eggwhite: '透明蛋清拉絲',
+          watery: '水狀濕潤',
+          curdy: '⚠️白色豆腐渣狀',
+          yellow_green: '⚠️黃綠色/泡沫狀',
+          odor_itch: '⚠️魚腥異味/搔癢'
+        };
         const parts = new Array();
         if (log.flow && log.flow !== 'none') parts.push(`經血：${flowMap[log.flow]}`);
         if (log.isPeriodEnd) parts.push('本次經期結束日');
@@ -1930,12 +2028,35 @@
 
       const cycleCntForAvg = Math.max(lastSix.length, 1);
       const avgHeavyPerCycle = (heavyDaysTotal / cycleCntForAvg).toFixed(1);
+      const clinical = analyzeClinicalDetails(cycles);
+
+      const lutealText = clinical.avgLuteal !== null
+        ? `約 ${clinical.avgLuteal} 天（依 ${clinical.lutealSampleCount} 次蛋清分泌物推算；臨床參考 11～16 天）`
+        : '尚無足夠蛋清分泌物紀錄推算';
+
+      const imbText = clinical.imbEvents.length > 0
+        ? `近 90 天共 ${clinical.imbEvents.length} 天${clinical.imbEvents.some((x) => x.postCoital) ? '（含性行為後出血）' : ''}`
+        : '近 90 天無非經期點滴';
+
+      const hasDizzyOrClot = lastSix.some((c) => {
+        for (let d = 0; d < Math.min(c.periodLength, 7); d++) {
+          const syms = appState.logs[addDays(c.start, d)]?.symptoms || [];
+          if (syms.includes('頭痛頭暈') || syms.includes('血塊')) return true;
+        }
+        return false;
+      });
+      const hmbWarningHtml = (Number(avgHeavyPerCycle) >= 2.5 || (heavyDaysTotal >= 3 && hasDizzyOrClot))
+        ? `<div style="margin-top:6px; padding:7px 9px; border-radius:8px; background:var(--period-pred-bg); color:var(--period-text);">⚠️ <strong>經血偏多／貧血觀察</strong>：近期量多天數較長或伴隨頭暈／血塊，若日常易喘或蹲站頭暈，看診時可請醫師評估血紅素與內膜狀況。</div>`
+        : '';
 
       if (summaryEl) {
         summaryEl.innerHTML = `
           <div>• <strong>週期波動範圍</strong>：${spreadText}（臨床參考：21～35 天，落差 ≤ 7～9 天較規律）</div>
+          <div>• <strong>推估黃體期長度</strong>：${lutealText}</div>
           <div>• <strong>單次平均量多天數</strong>：${avgHeavyPerCycle} 天（臨床參考：通常 ≤ 2 天；累計血塊 ${clotCount} 天）</div>
           <div>• <strong>中度以上痛經天數</strong>：近 ${lastSix.length} 次共 ${moderatePlusPainDays} 天（止痛藥紀錄 ${medUseCount} 次）</div>
+          <div>• <strong>週期中異常出血</strong>：${imbText}</div>
+          ${hmbWarningHtml}
         `;
       }
 
@@ -2057,18 +2178,65 @@
         return;
       }
       const { avgCycle, avgPeriod } = getCycleMetrics(cycles);
+      const clinical = analyzeClinicalDetails(cycles);
       const lines = [
-        '=== LunaCare 婦科看診生理週期摘要 ===',
+        '=== LunaCare 婦科門診生理週期摘要 ===',
         `匯出日期：${formatDateKey(new Date())}`,
         `平均週期長度：${avgCycle} 天｜平均經期天數：${avgPeriod} 天`,
-        '----------------------------------------'
+        `推估黃體期長度：${clinical.avgLuteal !== null ? `約 ${clinical.avgLuteal} 天` : '資料不足'}`,
+        '----------------------------------------',
+        '【一、歷次經期紀錄】'
       ];
       [...cycles].reverse().forEach((c, idx) => {
         const cTxt = c.cycleLength ? `週期間隔 ${c.cycleLength} 天` : '最新一筆週期';
-        lines.push(`${idx + 1}. 開始：${c.start} ｜ 結束：${c.end} ｜ 經期 ${c.periodLength} 天 ｜ ${cTxt}`);
+        const estTxt = c.isEstimatedEnd ? ' [預估結束]' : '';
+        lines.push(`${idx + 1}. 開始：${c.start} ｜ 結束：${c.end} ｜ 經期 ${c.periodLength} 天 ｜ ${cTxt}${estTxt}`);
       });
+
+      lines.push('----------------------------------------');
+      lines.push('【二、近 90 天婦科重點觀察事件時間軸】');
+      const timelineItems = new Array();
+      clinical.imbEvents.forEach((ev) => {
+        const extra = [ev.hasEggwhite ? '伴隨蛋清分泌物' : '', ev.postCoital ? '⚠️性行為後出血' : ''].filter(Boolean).join('、');
+        timelineItems.push(`• ${ev.date}｜週期中點滴出血${extra ? `（${extra}）` : ''}`);
+      });
+      clinical.abnormalMucusEvents.forEach((ev) => {
+        timelineItems.push(`• ${ev.date}｜分泌物異常警訊：${ev.label}`);
+      });
+      clinical.factorEvents.forEach((ev) => {
+        timelineItems.push(`• ${ev.date}｜藥物／生活干擾因子：${ev.tags.join('、')}`);
+      });
+
+      const cutoff90 = addDays(formatDateKey(new Date()), -90);
+      Object.entries(appState.logs)
+        .filter((entry) => entry.at(0) >= cutoff90)
+        .forEach((entry) => {
+          const dStr = entry.at(0);
+          const lg = entry.at(1);
+          if (!lg) return;
+          const severePain = Number(lg.pain || 0) >= 2;
+          const heavyOrClot = lg.flow === 'heavy' || (Array.isArray(lg.symptoms) && lg.symptoms.includes('血塊'));
+          if (severePain || heavyOrClot) {
+            const pLabels = ['', '', '中度痛經', '劇烈痛經'];
+            const details = [
+              lg.flow === 'heavy' ? '經血量多' : '',
+              severePain ? pLabels[lg.pain] : '',
+              Array.isArray(lg.symptoms) && lg.symptoms.includes('血塊') ? '有血塊' : '',
+              Array.isArray(lg.symptoms) && lg.symptoms.includes('服用止痛藥') ? '服用止痛藥' : ''
+            ].filter(Boolean).join('、');
+            timelineItems.push(`• ${dStr}｜經期重點症狀：${details}`);
+          }
+        });
+
+      timelineItems.sort((a, b) => a.localeCompare(b));
+      if (timelineItems.length === 0) {
+        lines.push('（近 90 天無特別標記之異常出血、感染警訊或重度不適事件）');
+      } else {
+        timelineItems.forEach((item) => lines.push(item));
+      }
+
       downloadFile(lines.join('\n'), `LunaCare_看診摘要_${formatDateKey(new Date())}.txt`, 'text/plain;charset=utf-8;');
-      showToast('📄 已匯出看診摘要 TXT 檔');
+      showToast('📄 已匯出門診級看診摘要 TXT 檔');
     }
     function exportJsonBackup() {
       const payload = {
