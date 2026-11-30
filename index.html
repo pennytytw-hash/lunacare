@@ -774,8 +774,8 @@
           <button class="secondary-btn" id="downloadCsvSampleBtn">📄 下載匯入範例</button>
           <button class="secondary-btn" id="archiveOldBtn" style="grid-column: span 2;">🗜️ 壓縮歸檔 1 年前舊每日細節</button>
         </div>
-        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
-        <input type="file" id="importCsvInput" accept=".csv,text/csv" style="display:none;" />
+        <input type="file" id="importFileInput" accept=".json,application/json,*/*" style="display:none;" />
+        <input type="file" id="importCsvInput" accept=".csv,.txt,text/csv,text/plain,*/*" style="display:none;" />
       </div>
 
       <div class="form-group">
@@ -1326,79 +1326,6 @@
       return parts.map((p) => parseFlowToken(p));
     }
 
-    function importCyclesCsv(file) {
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const text = String(e.target.result || '').replace(/^\uFEFF/, '');
-          const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-          let importedDaysCount = 0;
-          let importedCyclesCount = 0;
-
-          for (const line of lines) {
-            const cols = line.split(',').map((c) => c.trim());
-            const startStr = normalizeDateToken(cols.at(0));
-            if (!startStr) continue;
-
-            const flowList = parseDailyFlowList(cols.at(3));
-            let endStr = normalizeDateToken(cols.at(1));
-            if (!endStr) {
-              const rawDays = Number(String(cols.at(2) || '').replace(/[^\d]/g, ''));
-              let span = appState.defaultPeriodLen;
-              if (rawDays >= 1 && rawDays <= 15) {
-                span = rawDays;
-              } else if (flowList.length > 1 && flowList.length <= 15) {
-                span = flowList.length;
-              }
-              endStr = addDays(startStr, span - 1);
-            }
-
-            const totalDays = diffDays(startStr, endStr) + 1;
-            if (totalDays < 1 || totalDays > 20) continue;
-
-            for (let i = 0; i < totalDays; i++) {
-              const dKey = addDays(startStr, i);
-              let dayFlow = 'medium';
-              if (flowList.length === 1) {
-                dayFlow = flowList.at(0);
-              } else if (flowList.length > 1) {
-                dayFlow = flowList.at(i) || flowList.at(-1);
-              }
-
-              if (!appState.logs[dKey]) {
-                appState.logs[dKey] = {
-                  flow: dayFlow,
-                  pain: 0,
-                  mucus: 'none',
-                  symptoms: new Array(),
-                  note: ''
-                };
-                importedDaysCount++;
-              } else if (!appState.logs[dKey].flow || appState.logs[dKey].flow === 'none') {
-                appState.logs[dKey].flow = dayFlow;
-                importedDaysCount++;
-              }
-            }
-            importedCyclesCount++;
-          }
-
-          if (importedCyclesCount === 0) {
-            showToast('⚠️ 未偵測到有效日期，請確認 A 欄為 YYYY-MM-DD 或 YYYY/MM/DD');
-            return;
-          }
-
-          saveAll();
-          renderAll();
-          updateStorageMetric();
-          showToast(`✅ 成功匯入 ${importedCyclesCount} 次經期（共 ${importedDaysCount} 天）`);
-        } catch (err) {
-          showToast('❌ CSV 讀取失敗，請確認檔案格式');
-        }
-      };
-      reader.readAsText(file, 'UTF-8');
-    }
-
     function exportCyclesTxt() {
       const cycles = extractCycleHistory();
       if (cycles.length === 0) {
@@ -1461,14 +1388,131 @@
 
     function normalizeDateToken(raw) {
       if (!raw) return null;
-      const cleaned = raw.replace(/"/g, '').trim();
-      const match = cleaned.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+      const cleaned = String(raw).replace(/["'\uFEFF]/g, '').trim();
+      const match = cleaned.match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);
       if (!match) return null;
       const y = Number(match.at(1));
       const m = Number(match.at(2));
       const d = Number(match.at(3));
       if (y < 1990 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return null;
       return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function decodeCsvBuffer(buffer) {
+      const utf8Text = new TextDecoder('utf-8').decode(buffer);
+      if (!utf8Text.includes('\uFFFD')) {
+        return utf8Text;
+      }
+      try {
+        return new TextDecoder('big5').decode(buffer);
+      } catch (e) {
+        return utf8Text;
+      }
+    }
+
+    function importCyclesCsv(file) {
+      const btn = document.getElementById('importCsvBtn');
+      if (!file) {
+        showToast('⚠️ 未選取到任何檔案');
+        return;
+      }
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ 正在解析匯入...';
+      }
+      showToast('⏳ 正在解析檔案...', 2500);
+      const reader = new FileReader();
+      reader.onerror = () => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '📊 匯入 Excel (.csv)';
+        }
+        showToast('❌ 無法讀取檔案，請確認檔案已下載至手機本機', 4500);
+      };
+      reader.onload = (e) => {
+        try {
+          const text = decodeCsvBuffer(e.target.result).replace(/^\uFEFF/, '');
+          const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          let importedDaysCount = 0;
+          let importedCyclesCount = 0;
+          let latestStartStr = '';
+
+          for (const line of lines) {
+            const cols = line.split(/[,;\t]/).map((c) => c.trim());
+            const startStr = normalizeDateToken(cols.at(0));
+            if (!startStr) continue;
+
+            const flowList = parseDailyFlowList(cols.at(3));
+            let endStr = normalizeDateToken(cols.at(1));
+            if (!endStr) {
+              const rawDays = Number(String(cols.at(2) || '').replace(/[^\d]/g, ''));
+              let span = appState.defaultPeriodLen;
+              if (rawDays >= 1 && rawDays <= 15) {
+                span = rawDays;
+              } else if (flowList.length > 1 && flowList.length <= 15) {
+                span = flowList.length;
+              }
+              endStr = addDays(startStr, span - 1);
+            }
+
+            const totalDays = diffDays(startStr, endStr) + 1;
+            if (totalDays < 1 || totalDays > 20) continue;
+
+            for (let i = 0; i < totalDays; i++) {
+              const dKey = addDays(startStr, i);
+              let dayFlow = 'medium';
+              if (flowList.length === 1) {
+                dayFlow = flowList.at(0);
+              } else if (flowList.length > 1) {
+                dayFlow = flowList.at(i) || flowList.at(-1);
+              }
+
+              if (!appState.logs[dKey]) {
+                appState.logs[dKey] = {
+                  flow: dayFlow,
+                  pain: 0,
+                  mucus: 'none',
+                  symptoms: new Array(),
+                  note: ''
+                };
+                importedDaysCount++;
+              } else if (!appState.logs[dKey].flow || appState.logs[dKey].flow === 'none') {
+                appState.logs[dKey].flow = dayFlow;
+                importedDaysCount++;
+              }
+            }
+            importedCyclesCount++;
+            if (!latestStartStr || startStr > latestStartStr) {
+              latestStartStr = startStr;
+            }
+          }
+
+          if (importedCyclesCount === 0) {
+            showToast('⚠️ 找不到有效日期！請確認第 1 欄為 YYYY-MM-DD 或 YYYY/MM/DD', 4500);
+            return;
+          }
+
+          if (latestStartStr) {
+            const latestDate = parseDateKey(latestStartStr);
+            currentViewDate = new Date(latestDate.getFullYear(), latestDate.getMonth(), 1);
+            selectedDateStr = latestStartStr;
+          }
+
+          saveAll();
+          renderAll();
+          updateStorageMetric();
+          setDrawerOpen('settingsDrawer', false);
+          showToast(`✅ 成功匯入 ${importedCyclesCount} 次經期（共 ${importedDaysCount} 天）`, 4500);
+        } catch (err) {
+          showToast('❌ 檔案解析失敗：' + err.message, 4500);
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '📊 匯入 Excel (.csv)';
+          }
+        }
+      };
+      reader.readAsArrayBuffer(file);
     }
 
     function archiveOldRecords() {
