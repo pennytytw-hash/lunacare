@@ -924,6 +924,10 @@
             <button type="button" class="chip" data-val="medium">量中</button>
             <button type="button" class="chip" data-val="heavy">量多</button>
           </div>
+          <div class="chip-group" id="flowDetailChips" style="margin-top: 8px;">
+            <button type="button" class="chip" data-sym="咖啡色/暗紅">🟤 咖啡色/暗紅</button>
+            <button type="button" class="chip warn-chip" data-sym="大血塊(>2.5cm)">⚠️ 大血塊(&gt;2.5cm)</button>
+          </div>
           <div class="flow-guide-box">
             <div>• <strong>點滴微量</strong>：僅護墊可見少許血絲或褐色分泌物（不計入正式經期首日）。</div>
             <div>• <strong>量少</strong>：需要使用衛生棉，單日總量約 <strong>半片～2 片</strong>日用衛生棉。</div>
@@ -981,8 +985,11 @@
           <button type="button" class="chip" data-sym="事後避孕藥">💊 事後避孕藥</button>
           <button type="button" class="chip" data-sym="事前/調經藥">💊 事前/調經藥</button>
           <button type="button" class="chip" data-sym="熬夜/時差/高壓">🌙 熬夜/時差/高壓</button>
+          <button type="button" class="chip" data-sym="骨盆/排便痛">骨盆/排便痛</button>
           <button type="button" class="chip" data-sym="生病/發燒">🤒 生病/發燒</button>
-          <button type="button" class="chip warn-chip" data-sym="性行為後出血">⚠️ 性行為後出血</button>
+          <button type="button" class="chip intimacy-item" data-sym="親密行為(無防護)">❤️ 親密行為(無防護)</button>
+          <button type="button" class="chip intimacy-item" data-sym="親密行為(有防護)">🛡️ 親密行為(有防護)</button>
+          <button type="button" class="chip warn-chip intimacy-item" data-sym="性行為後出血">⚠️ 性行為後出血</button>
         </div>
       </div>
 
@@ -1061,8 +1068,9 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">🎨 介面主題</label>
+        <label class="form-label">🎨 介面主題與隱私顯示</label>
         <button class="secondary-btn" id="toggleThemeBtn" style="margin-top:0;">🌓 切換深色／淺色模式</button>
+        <button class="secondary-btn" id="toggleIntimacyBtn">🛡️ 性行為相關紀錄項目：顯示中</button>
       </div>
 
       <div class="form-group">
@@ -1111,6 +1119,7 @@
     const defaultState = {
       schemaVersion: CURRENT_SCHEMA_VERSION,
       theme: 'light',
+      showIntimacy: true,
       defaultCycleLen: 28,
       defaultPeriodLen: 5,
       logs: {},
@@ -1126,6 +1135,7 @@
       const base = {
         schemaVersion: CURRENT_SCHEMA_VERSION,
         theme: rawObj?.theme === 'dark' ? 'dark' : 'light',
+        showIntimacy: typeof rawObj?.showIntimacy === 'boolean' ? rawObj.showIntimacy : true,
         defaultCycleLen: Number(rawObj?.defaultCycleLen) || 28,
         defaultPeriodLen: Number(rawObj?.defaultPeriodLen) || 5,
         logs: rawObj?.logs && typeof rawObj.logs === 'object' ? rawObj.logs : {},
@@ -1634,7 +1644,13 @@
           subEl.textContent = '若已來潮可點照護卡右上角 🩸 快速登記';
         } else {
           mainEl.textContent = `經期已延遲 ${Math.abs(remain)} 天`;
-          subEl.textContent = `原預計 ${nextPred}｜壓力或作息可能影響排卵`;
+          const cutoff25 = addDays(todayStr, -25);
+          const hasRecentUnprotected = appState.showIntimacy && Object.entries(appState.logs).some((entry) => {
+            return entry.at(0) >= cutoff25 && Array.isArray(entry.at(1)?.symptoms) && entry.at(1).symptoms.includes('親密行為(無防護)');
+          });
+          subEl.textContent = hasRecentUnprotected
+            ? `原預計 ${nextPred}｜近 3 週有無防護親密行為，建議可先驗孕確認`
+            : `原預計 ${nextPred}｜壓力或作息可能影響排卵`;
         }
       }
 
@@ -1977,7 +1993,7 @@
       setSingleChip('mucusChips', log.mucus || 'none');
       updatePeriodEndChipUI(Boolean(log.isPeriodEnd));
 
-      document.querySelectorAll('#symptomChips .chip').forEach((btn) => {
+      document.querySelectorAll('#symptomChips .chip, #flowDetailChips .chip').forEach((btn) => {
         btn.classList.toggle('active', (log.symptoms || []).includes(btn.dataset.sym));
       });
       document.getElementById('noteInput').value = log.note || '';
@@ -2021,7 +2037,7 @@
       const pain = Number(getSingleChip('painChips')) || 0;
       const mucus = getSingleChip('mucusChips');
       const isPeriodEnd = document.getElementById('periodEndToggleChip')?.classList.contains('active') || false;
-      const symptoms = Array.from(document.querySelectorAll('#symptomChips .chip.active')).map((b) => b.dataset.sym);
+      const symptoms = Array.from(document.querySelectorAll('#symptomChips .chip.active, #flowDetailChips .chip.active')).map((b) => b.dataset.sym);
       const note = document.getElementById('noteInput').value.trim();
 
       if (flow === 'none' && pain === 0 && mucus === 'none' && !isPeriodEnd && symptoms.length === 0 && !note) {
@@ -2197,25 +2213,57 @@
         ? `近 90 天共 ${clinical.imbEvents.length} 天${clinical.imbEvents.some((x) => x.postCoital) ? '（含性行為後出血）' : ''}`
         : '近 90 天無非經期點滴';
 
-      const hasDizzyOrClot = lastSix.some((c) => {
+      let largeClotCount = 0;
+      let endoPainCycles = 0;
+      let acneSymptomDays = 0;
+
+      lastSix.forEach((c) => {
+        let cycleHasEndoFlag = false;
+        for (let d = 0; d < Math.min(c.periodLength, 7); d++) {
+          const lg = appState.logs[addDays(c.start, d)];
+          const syms = lg?.symptoms || [];
+          if (syms.includes('大血塊(>2.5cm)')) largeClotCount++;
+          if (Number(lg?.pain || 0) >= 3 || syms.includes('骨盆/排便痛')) cycleHasEndoFlag = true;
+        }
+        if (cycleHasEndoFlag) endoPainCycles++;
+      });
+
+      Object.values(appState.logs).forEach((lg) => {
+        if (Array.isArray(lg?.symptoms) && lg.symptoms.includes('長痘痘')) acneSymptomDays++;
+      });
+
+      const hasDizzyOrClot = largeClotCount > 0 || lastSix.some((c) => {
         for (let d = 0; d < Math.min(c.periodLength, 7); d++) {
           const syms = appState.logs[addDays(c.start, d)]?.symptoms || [];
           if (syms.includes('頭痛頭暈') || syms.includes('血塊')) return true;
         }
         return false;
       });
-      const hmbWarningHtml = (Number(avgHeavyPerCycle) >= 2.5 || (heavyDaysTotal >= 3 && hasDizzyOrClot))
-        ? `<div style="margin-top:6px; padding:7px 9px; border-radius:8px; background:var(--period-pred-bg); color:var(--period-text);">⚠️ <strong>經血偏多／貧血觀察</strong>：近期量多天數較長或伴隨頭暈／血塊，若日常易喘或蹲站頭暈，看診時可請醫師評估血紅素與內膜狀況。</div>`
+      const hmbWarningHtml = (Number(avgHeavyPerCycle) >= 2.5 || largeClotCount > 0 || (heavyDaysTotal >= 3 && hasDizzyOrClot))
+        ? `<div style="margin-top:6px; padding:7px 9px; border-radius:8px; background:var(--period-pred-bg); color:var(--period-text);">⚠️ <strong>經血偏多／大血塊觀察</strong>：近期量多天數較長或出現大血塊（&gt;2.5cm），若伴隨頭暈易喘，看診時可請醫師評估血紅素（貧血）與子宮肌瘤／內膜狀況。</div>`
+        : '';
+
+      const patternAlertNotes = new Array();
+      if (endoPainCycles >= 3) {
+        patternAlertNotes.push('近 6 次中有 ≥3 次出現劇烈痛經或骨盆／排便痛，看診時可請醫師評估子宮內膜異位症或腺肌症。');
+      }
+      const { avgCycle: curAvgCycle } = getCycleMetrics(cycles);
+      if (cycles.length >= 2 && curAvgCycle > 35 && acneSymptomDays >= 2) {
+        patternAlertNotes.push('平均週期大於 35 天且伴隨反覆冒痘，門診可順便抽血與超音波評估多囊性卵巢（PCOS）。');
+      }
+      const patternAlertHtml = patternAlertNotes.length > 0
+        ? `<div style="margin-top:6px; padding:7px 9px; border-radius:8px; background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-main);">🩺 <strong>跨週期特徵提示</strong>：${patternAlertNotes.join(' ')}</div>`
         : '';
 
       if (summaryEl) {
         summaryEl.innerHTML = `
           <div>• <strong>週期波動範圍</strong>：${spreadText}（臨床參考：21～35 天，落差 ≤ 7～9 天較規律）</div>
           <div>• <strong>推估黃體期長度</strong>：${lutealText}</div>
-          <div>• <strong>單次平均量多天數</strong>：${avgHeavyPerCycle} 天（臨床參考：通常 ≤ 2 天；累計血塊 ${clotCount} 天）</div>
+          <div>• <strong>單次平均量多天數</strong>：${avgHeavyPerCycle} 天（臨床參考：通常 ≤ 2 天；血塊 ${clotCount} 天／大血塊 ${largeClotCount} 天）</div>
           <div>• <strong>中度以上痛經天數</strong>：近 ${lastSix.length} 次共 ${moderatePlusPainDays} 天（止痛藥紀錄 ${medUseCount} 次）</div>
           <div>• <strong>週期中異常出血</strong>：${imbText}</div>
           ${hmbWarningHtml}
+          ${patternAlertHtml}
         `;
       }
 
@@ -3004,8 +3052,25 @@
         setDrawerOpen('settingsDrawer', true);
       });
 
+      const syncIntimacyVisibility = () => {
+        const show = Boolean(appState.showIntimacy);
+        const btn = document.getElementById('toggleIntimacyBtn');
+        if (btn) btn.textContent = show ? '🛡️ 性行為相關紀錄項目：顯示中' : '🙈 性行為相關紀錄項目：已隱藏';
+        document.querySelectorAll('.intimacy-item').forEach((el) => {
+          el.style.display = show ? '' : 'none';
+        });
+      };
+      syncIntimacyVisibility();
+
+      document.getElementById('toggleIntimacyBtn')?.addEventListener('click', () => {
+        appState.showIntimacy = !appState.showIntimacy;
+        saveAll();
+        syncIntimacyVisibility();
+        renderAll();
+      });
+
       document.getElementById('toggleThemeBtn').addEventListener('click', () => {
-        appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+        appState.theme = appState.theme === 'dark' ? 'dark' : 'dark';
         saveAll();
         applyTheme();
       });
@@ -3066,7 +3131,7 @@
         });
       });
 
-      document.querySelectorAll('#symptomChips .chip').forEach((btn) => {
+      document.querySelectorAll('#symptomChips .chip, #flowDetailChips .chip').forEach((btn) => {
         btn.addEventListener('click', () => {
           btn.classList.toggle('active');
           saveCurrentLog(true);
