@@ -1100,12 +1100,12 @@
       <div class="form-group">
         <label class="form-label">🚀 版本檢查與快取維護</label>
         <button class="primary-btn" id="forceUpdateBtn">🔄 強制檢查更新(清除快取重載)</button>
-        <div class="version-footer" id="versionStatusText">版本:v1.3 | 已用 0.0 KB (0.0%)</div>
+        <div class="version-footer" id="versionStatusText">版本:v1.4 | 已用 0.0 KB (0.0%)</div>
       </div>
     </div>
   </div>
   <script>
-    const APP_VERSION = 'v1.3';
+    const APP_VERSION = 'v1.4';
     const CURRENT_SCHEMA_VERSION = 2;
     const STORAGE_KEYS = {
       DATA: 'lunacare_data',
@@ -1465,6 +1465,8 @@
         return gapBeforeStart >= 1 && gapBeforeStart <= 3;
       });
       const premenstrualSpotDays = new Array();
+      const nonPeriodSpotDays = new Array();
+      let hasHormoneMed90 = false;
 
       Object.entries(appState.logs)
         .filter((entry) => entry.at(0) >= cutoff90)
@@ -1474,10 +1476,15 @@
           const lg = entry.at(1);
           if (!lg) return;
 
+          if (Array.isArray(lg.symptoms) && lg.symptoms.includes('事前/調經藥')) {
+            hasHormoneMed90 = true;
+          }
+
           if (lg.flow === 'spotting' && !isInsideAnyPeriod(dStr)) {
             if (isPremenstrualSpot(dStr)) {
               premenstrualSpotDays.push(dStr);
             } else {
+              nonPeriodSpotDays.push(dStr);
               imbEvents.push({
                 date: dStr,
                 postCoital: Array.isArray(lg.symptoms) && lg.symptoms.includes('性行為後出血'),
@@ -1496,7 +1503,45 @@
           }
         });
 
-      return { avgLuteal, lutealSampleCount: lutealLens.length, imbEvents, abnormalMucusEvents, factorEvents };
+      const spottingOnlyPeriods = new Array();
+      let spotGrp = new Array();
+      for (const ds of nonPeriodSpotDays) {
+        if (spotGrp.length === 0 || diffDays(spotGrp.at(-1), ds) <= 2) {
+          spotGrp.push(ds);
+        } else {
+          if (spotGrp.length >= 2) spottingOnlyPeriods.push(spotGrp);
+          spotGrp = [ds];
+        }
+      }
+      if (spotGrp.length >= 2) spottingOnlyPeriods.push(spotGrp);
+
+      const pureSpotEpisodes = spottingOnlyPeriods
+        .filter((grp) => {
+          const startDs = grp.at(0);
+          const prevCycle = [...cycles].reverse().find((c) => c.start < startDs);
+          if (!prevCycle) return true;
+          return diffDays(prevCycle.start, startDs) >= 21;
+        })
+        .map((grp) => {
+          let hasPain = false;
+          grp.forEach((ds) => {
+            const lg = appState.logs[ds];
+            if (Number(lg?.pain || 0) >= 2 || (Array.isArray(lg?.symptoms) && lg.symptoms.includes('骨盆/排便痛'))) {
+              hasPain = true;
+            }
+          });
+          return { start: grp.at(0), end: grp.at(-1), days: grp.length, hasPain };
+        });
+
+      return {
+        avgLuteal,
+        lutealSampleCount: lutealLens.length,
+        imbEvents,
+        abnormalMucusEvents,
+        factorEvents,
+        pureSpotEpisodes,
+        hasHormoneMed90
+      };
     }
 
         function buildPhaseMap(cycles, avgCycle, avgPeriod) {
@@ -2252,16 +2297,22 @@
         ? `<div style="margin-top:6px; padding:7px 9px; border-radius:8px; background:var(--period-pred-bg); color:var(--period-text);">⚠️ <strong>經血偏多／大血塊觀察</strong>：近期量多天數較長或出現大血塊（&gt;2.5cm），若伴隨頭暈易喘，看診時可請醫師評估血紅素（貧血）與子宮肌瘤／內膜狀況。</div>`
         : '';
 
+       const hypoResult = evaluateHypomenorrhea(cycles, clinical, minC, maxC, acneSymptomDays);
+
       const patternAlertNotes = new Array();
       if (endoPainCycles >= 3) {
         patternAlertNotes.push('近 6 次中有 ≥3 次出現劇烈痛經或骨盆／排便痛，看診時可請醫師評估子宮內膜異位症或腺肌症。');
       }
       const { avgCycle: curAvgCycle } = getCycleMetrics(cycles);
-      if (cycles.length >= 2 && curAvgCycle > 35 && acneSymptomDays >= 2) {
+      if (!hypoResult.mergedPcos && cycles.length >= 2 && curAvgCycle > 35 && acneSymptomDays >= 2) {
         patternAlertNotes.push('平均週期大於 35 天且伴隨反覆冒痘，門診可順便抽血與超音波評估多囊性卵巢（PCOS）。');
       }
       const patternAlertHtml = patternAlertNotes.length > 0
         ? `<div style="margin-top:6px; padding:7px 9px; border-radius:8px; background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-main);">🩺 <strong>跨週期特徵提示</strong>：${patternAlertNotes.join(' ')}</div>`
+        : '';
+
+      const hypoCardHtml = hypoResult.message
+        ? `<div style="margin-top:6px; padding:7px 9px; border-radius:8px; background:${hypoResult.isUrgent ? 'var(--period-pred-bg)' : 'var(--bg-card)'}; border:1px solid ${hypoResult.isUrgent ? 'var(--period-pred-border)' : 'var(--border-color)'}; color:${hypoResult.isUrgent ? 'var(--period-text)' : 'var(--text-main)'};">${hypoResult.icon} <strong>${hypoResult.title}</strong>：${hypoResult.message}</div>`
         : '';
 
       if (summaryEl) {
@@ -2272,6 +2323,7 @@
           <div>• <strong>中度以上痛經天數</strong>：近 ${lastSix.length} 次共 ${moderatePlusPainDays} 天（止痛藥紀錄 ${medUseCount} 次）</div>
           <div>• <strong>週期中異常出血</strong>：${imbText}</div>
           ${hmbWarningHtml}
+          ${hypoCardHtml}
           ${patternAlertHtml}
         `;
       }
@@ -2365,6 +2417,96 @@
       return parts.map((p) => parseFlowToken(p));
     }
 
+    function evaluateHypomenorrhea(cycles, clinical, minC, maxC, acneSymptomDays) {
+      const flowScore = { spotting: 1, light: 2, medium: 3, heavy: 4 };
+      const todayStr = formatDateKey(new Date());
+      const finishedRecent = cycles
+        .filter((c) => !c.archived && (c.explicitEnd || c.end < todayStr))
+        .slice(-3);
+
+      let lowFlowCount = 0;
+      let hasLowFlowPain = false;
+
+      finishedRecent.forEach((c) => {
+        let totalScore = 0;
+        let hasMedOrHeavy = false;
+        let loggedDays = 0;
+        let cyclePain = false;
+
+        for (let d = 0; d < c.periodLength; d++) {
+          const lg = appState.logs[addDays(c.start, d)];
+          if (!lg) continue;
+          if (lg.flow && lg.flow !== 'none') {
+            loggedDays++;
+            totalScore += flowScore[lg.flow] || 0;
+            if (lg.flow === 'medium' || lg.flow === 'heavy') hasMedOrHeavy = true;
+          }
+          if (Number(lg.pain || 0) >= 2 || (Array.isArray(lg.symptoms) && lg.symptoms.includes('骨盆/排便痛'))) {
+            cyclePain = true;
+          }
+        }
+        if (loggedDays > 0 && !hasMedOrHeavy && totalScore <= 4) {
+          lowFlowCount++;
+          if (cyclePain) hasLowFlowPain = true;
+        }
+      });
+
+      const pureSpotList = clinical.pureSpotEpisodes || new Array();
+      const totalLowEvents = lowFlowCount + pureSpotList.length;
+      if (pureSpotList.some((ep) => ep.hasPain)) hasLowFlowPain = true;
+
+      if (totalLowEvents === 0 || (lowFlowCount < 2 && pureSpotList.length === 0)) {
+        return { message: '', isUrgent: false, mergedPcos: false };
+      }
+
+      const cutoff25 = addDays(todayStr, -25);
+      const hasUnprotected = appState.showIntimacy && Object.entries(appState.logs).some((entry) => {
+        return entry.at(0) >= cutoff25 && Array.isArray(entry.at(1)?.symptoms) && entry.at(1).symptoms.includes('親密行為(無防護)');
+      });
+
+      if (clinical.hasHormoneMed90) {
+        return {
+          icon: '💊',
+          title: '藥物期間低血量觀察',
+          message: '近期有記錄使用事前／調經藥，荷爾蒙藥物會使子宮內膜偏薄，經血量減少或僅呈點滴屬常見正常反應。',
+          isUrgent: false,
+          mergedPcos: false
+        };
+      }
+
+      const { avgCycle } = getCycleMetrics(cycles);
+      const cycleSpread = (minC !== null && maxC !== null) ? (maxC - minC) : 0;
+      const hasEndocrineFlag = (cycles.length >= 2 && avgCycle > 35) || cycleSpread > 9 || acneSymptomDays >= 2;
+      const notes = new Array();
+
+      if (pureSpotList.length > 0) {
+        notes.push(`偵測到 ${pureSpotList.length} 次預期經期時段僅出現護墊級純點滴（未轉為正式經血，臨床可能為無排卵性出血或內膜偏薄）。`);
+      } else if (totalLowEvents >= 3) {
+        notes.push('近 3 次完整週期經血量皆明顯偏少（累積積分 ≤ 4），建議攜帶紀錄預約婦產科安排超音波確認內膜與卵巢狀況。');
+      } else {
+        notes.push('近 3 次中有 2 次經血量偏少，若無不適常與近期壓力、熬夜或作息波動有關，可先調整作息並觀察第 3 個週期。');
+      }
+
+      if (hasEndocrineFlag) {
+        notes.push('合併週期拉長／波動較大或反覆冒痘，看診時可一併抽血與超音波評估排卵功能、PCOS、甲狀腺或泌乳激素。');
+      }
+      if (hasLowFlowPain) {
+        notes.push('血量偏少但伴隨明顯下腹痛，若曾接受子宮腔手術，門診可請醫師評估內膜與經血排出順暢度。');
+      }
+      if (hasUnprotected) {
+        notes.push('近 3 週曾記錄無防護親密行為，建議先自行驗孕排除早期懷孕著床出血。');
+      }
+
+      const isUrgent = Boolean(hasUnprotected || hasLowFlowPain || hasEndocrineFlag || totalLowEvents >= 3 || pureSpotList.length > 0);
+      return {
+        icon: isUrgent ? '🩺' : '🌷',
+        title: isUrgent ? '低血量／點滴跨週期評估' : '經血偏少居家觀察',
+        message: notes.join(' '),
+        isUrgent,
+        mergedPcos: hasEndocrineFlag
+      };
+    }
+
     function exportCyclesTxt() {
       const cycles = extractCycleHistory();
       if (cycles.length === 0) {
@@ -2373,11 +2515,22 @@
       }
       const { avgCycle, avgPeriod } = getCycleMetrics(cycles);
       const clinical = analyzeClinicalDetails(cycles);
+      const lastSix = cycles.slice(-6);
+      const validLens = lastSix.map((c) => c.cycleLength).filter((v) => v && v >= 15 && v <= 65);
+      const minC = validLens.length ? Math.min(...validLens) : null;
+      const maxC = validLens.length ? Math.max(...validLens) : null;
+      let acneDays = 0;
+      Object.values(appState.logs).forEach((lg) => {
+        if (Array.isArray(lg?.symptoms) && lg.symptoms.includes('長痘痘')) acneDays++;
+      });
+      const hypoResult = evaluateHypomenorrhea(cycles, clinical, minC, maxC, acneDays);
+
       const lines = [
         '=== LunaCare 婦科門診生理週期摘要 ===',
         `匯出日期：${formatDateKey(new Date())}`,
         `平均週期長度：${avgCycle} 天｜平均經期天數：${avgPeriod} 天`,
         `推估黃體期長度：${clinical.avgLuteal !== null ? `約 ${clinical.avgLuteal} 天` : '資料不足'}`,
+        ...(hypoResult.message ? [`${hypoResult.title}：${hypoResult.message}`] : []),
         '----------------------------------------',
         '【一、歷次經期紀錄】'
       ];
@@ -2390,6 +2543,9 @@
       lines.push('----------------------------------------');
       lines.push('【二、近 90 天婦科重點觀察事件時間軸】');
       const timelineItems = new Array();
+      (clinical.pureSpotEpisodes || new Array()).forEach((ep) => {
+        timelineItems.push(`• ${ep.start} ～ ${ep.end}｜純點滴預期經期（護墊級共 ${ep.days} 天，未轉為正式經血）`);
+      });
       clinical.imbEvents.forEach((ev) => {
         const extra = [ev.hasEggwhite ? '伴隨蛋清分泌物' : '', ev.postCoital ? '⚠️性行為後出血' : ''].filter(Boolean).join('、');
         timelineItems.push(`• ${ev.date}｜週期中點滴出血${extra ? `（${extra}）` : ''}`);
