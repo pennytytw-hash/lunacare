@@ -1848,16 +1848,6 @@
             : `原預計 ${nextPred}｜壓力或作息可能影響排卵`;
         }
       }
-
-      let marqueeMode = 'daily';
-      if (todayPhase?.type === 'period' || todayPhase?.type === 'periodPred') {
-        marqueeMode = 'period';
-      } else if (cycles.length > 0 && Math.abs(diffDays(todayStr, addDays(cycles.at(-1).start, avgCycle))) <= 5) {
-        marqueeMode = 'period';
-      } else if (todayPhase?.type === 'ovulation') {
-        marqueeMode = 'ovulation';
-      }
-      updateCalMarquee(marqueeMode);
     }
 
     let marqueeTimer = null;
@@ -1935,7 +1925,7 @@
             lineEl.textContent = messages.at(marqueeIdx);
             lineEl.classList.remove('fade-out');
           }, 420);
-        }, 4800);
+        }, 7500);
       }
     }
 
@@ -2086,6 +2076,7 @@
 
       const log = appState.logs[selectedDateStr];
       const ctxMode = getDateContextMode(selectedDateStr, phaseMap);
+      updateCalMarquee(ctxMode);
       const qBtn1 = document.getElementById('quickFlowBtn');
       const qBtn2 = document.getElementById('quickEndBtn');
 
