@@ -272,6 +272,25 @@
       display: none;
     }
 
+    .drawer-sticky-header {
+      position: sticky;
+      top: -18px;
+      background: var(--bg-card);
+      z-index: 12;
+      padding-top: 18px;
+      padding-bottom: 10px;
+      margin-top: -18px;
+      margin-bottom: 10px;
+    }
+
+    .drawer-sticky-header .drawer-top {
+      margin-bottom: 10px;
+    }
+
+    .drawer-sticky-header .drawer-tabs {
+      margin-bottom: 0;
+    }
+
     .drawer-top-sticky {
       position: sticky;
       top: -18px;
@@ -1191,11 +1210,6 @@
           <button type="button" class="quick-tool-btn" id="quickEndBtn" title="標記為本次經期結束日">🏁</button>
         </div>
       </div>
-      <div class="pain-comfort-box" id="painComfortBox"></div>
-      <div class="pain-comfort-box" id="mucusComfortBox"></div>
-      <div class="pain-comfort-box" id="symptomComfortBox"></div>
-      <div class="pain-comfort-box" id="bowelUrineComfortBox"></div>
-      <div class="pain-comfort-box" id="warmCareBox" style="background: var(--ovulation-bg); border-color: var(--ovulation-peak); color: var(--ovulation-text);"></div>
       <div class="care-quick-bar" id="careQuickBar" style="display: none;">
         <div class="weight-row" id="homeWeightRow" style="display: none;">
           <div class="weight-input-group">
@@ -1213,6 +1227,11 @@
         <div class="med-pills-row" id="homeMedRow" style="display: none;"></div>
         <div class="med-extend-tip" id="homeMedExtendTip" style="display: none;"></div>
       </div>
+      <div class="pain-comfort-box" id="painComfortBox"></div>
+      <div class="pain-comfort-box" id="mucusComfortBox"></div>
+      <div class="pain-comfort-box" id="symptomComfortBox"></div>
+      <div class="pain-comfort-box" id="bowelUrineComfortBox"></div>
+      <div class="pain-comfort-box" id="warmCareBox" style="background: var(--ovulation-bg); border-color: var(--ovulation-peak); color: var(--ovulation-text);"></div>
       <div class="care-tips" id="selectedCareTips">
         <strong>🌿 今日婦科照護與注意事項</strong>
         <span>請選擇日期檢視對應階段的生理變化與照護建議。</span>
@@ -1223,18 +1242,20 @@
   <!-- 每日生理紀錄抽屜 -->
   <div class="drawer-backdrop" id="logDrawer">
     <div class="drawer-panel">
-      <div class="drawer-top drawer-top-sticky">
-        <div class="drawer-top-actions" style="gap: 8px;">
-          <div class="drawer-title" id="logDrawerTitle">紀錄 2026-11-30</div>
-          <button type="button" class="top-action-icon" id="clearLogBtn" title="清空當日紀錄" aria-label="清空當日紀錄">🗑️</button>
+      <div class="drawer-sticky-header">
+        <div class="drawer-top">
+          <div class="drawer-top-actions" style="gap: 8px;">
+            <div class="drawer-title" id="logDrawerTitle">紀錄 2026-11-30</div>
+            <button type="button" class="top-action-icon" id="clearLogBtn" title="清空當日紀錄" aria-label="清空當日紀錄">🗑️</button>
+          </div>
+          <button type="button" class="close-btn" data-close="logDrawer" title="關閉" aria-label="關閉">✕</button>
         </div>
-        <button type="button" class="close-btn" data-close="logDrawer" title="關閉" aria-label="關閉">✕</button>
-      </div>
 
-      <div class="drawer-tabs">
-        <button type="button" class="drawer-tab-btn active" id="tabPeriodBtn" data-tab="period">🩸 經期痛經</button>
-        <button type="button" class="drawer-tab-btn" id="tabMucusBtn" data-tab="mucus">💧 分泌物</button>
-        <button type="button" class="drawer-tab-btn" id="tabBowelUrineBtn" data-tab="bowelUrine">🍃 腸胃泌尿</button>
+        <div class="drawer-tabs">
+          <button type="button" class="drawer-tab-btn active" id="tabPeriodBtn" data-tab="period">🩸 經期痛經</button>
+          <button type="button" class="drawer-tab-btn" id="tabMucusBtn" data-tab="mucus">💧 分泌物</button>
+          <button type="button" class="drawer-tab-btn" id="tabBowelUrineBtn" data-tab="bowelUrine">🍃 腸胃泌尿</button>
+        </div>
       </div>
 
       <div id="logTabPeriodPane">
@@ -1384,20 +1405,23 @@
   </div>
 
   <!-- 週期統計與歷史紀錄抽屜 -->
+  <!-- 週期統計與歷史紀錄抽屜 -->
   <div class="drawer-backdrop" id="statsDrawer">
     <div class="drawer-panel">
-      <div class="drawer-top drawer-top-sticky">
-        <div class="drawer-title">📊 健康儀表板與臨床分析</div>
-        <div class="drawer-top-actions">
-          <button type="button" class="quick-tool-btn active-flow" id="openDoctorCardBtn" title="一頁式大字體診間簡報">👨‍⚕️ 看診簡報</button>
-          <button class="close-btn" data-close="statsDrawer">✕</button>
+      <div class="drawer-sticky-header">
+        <div class="drawer-top">
+          <div class="drawer-title">📊 健康儀表板與臨床分析</div>
+          <div class="drawer-top-actions">
+            <button type="button" class="quick-tool-btn active-flow" id="openDoctorCardBtn" title="一頁式大字體診間簡報">👨‍⚕️ 看診簡報</button>
+            <button class="close-btn" data-close="statsDrawer">✕</button>
+          </div>
         </div>
-      </div>
 
-      <div class="drawer-tabs">
-        <button type="button" class="drawer-tab-btn active" id="statTabTrendBtn" data-stattab="trend">📈 週期趨勢</button>
-        <button type="button" class="drawer-tab-btn" id="statTabBuBtn" data-stattab="bu">🍃 腸胃水分</button>
-        <button type="button" class="drawer-tab-btn" id="statTabClinicalBtn" data-stattab="clinical">🩺 臨床洞察</button>
+        <div class="drawer-tabs">
+          <button type="button" class="drawer-tab-btn active" id="statTabTrendBtn" data-stattab="trend">📈 週期趨勢</button>
+          <button type="button" class="drawer-tab-btn" id="statTabBuBtn" data-stattab="bu">🍃 腸胃水分</button>
+          <button type="button" class="drawer-tab-btn" id="statTabClinicalBtn" data-stattab="clinical">🩺 臨床洞察</button>
+        </div>
       </div>
 
       <div id="statPaneTrend">
@@ -5094,6 +5118,46 @@
       document.getElementById('tabPeriodBtn')?.addEventListener('click', () => switchLogTab('period'));
       document.getElementById('tabMucusBtn')?.addEventListener('click', () => switchLogTab('mucus'));
       document.getElementById('tabBowelUrineBtn')?.addEventListener('click', () => switchLogTab('bowelUrine'));
+
+      const bindDrawerTabSwipe = (drawerId, getTabsFn, switchFn) => {
+        const panel = document.querySelector(`#${drawerId} .drawer-panel`);
+        if (!panel) return;
+        let sx = 0;
+        let sy = 0;
+        panel.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) return;
+          sx = e.touches.item(0).clientX;
+          sy = e.touches.item(0).clientY;
+        }, { passive: true });
+        panel.addEventListener('touchend', (e) => {
+          if (!sx || e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches.item(0).clientX - sx;
+          const dy = e.changedTouches.item(0).clientY - sy;
+          sx = 0;
+          sy = 0;
+          if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+            const { list, active } = getTabsFn();
+            const curIdx = list.indexOf(active);
+            if (curIdx < 0) return;
+            const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+            if (nextIdx >= 0 && nextIdx < list.length) {
+              switchFn(list.at(nextIdx));
+            }
+          }
+        }, { passive: true });
+      };
+
+      bindDrawerTabSwipe('logDrawer', () => {
+        const list = ['period', 'mucus', 'bowelUrine'];
+        const activeBtn = document.querySelector('#logDrawer .drawer-tab-btn.active');
+        return { list, active: activeBtn?.dataset.tab || 'period' };
+      }, switchLogTab);
+
+      bindDrawerTabSwipe('statsDrawer', () => {
+        const list = appState.isMenopause ? ['bu', 'clinical'] : ['trend', 'bu', 'clinical'];
+        const activeBtn = document.querySelector('#statsDrawer .drawer-tab-btn.active');
+        return { list, active: activeBtn?.dataset.stattab || list.at(0) };
+      }, switchStatTab);
 
       document.getElementById('clearLogBtn')?.addEventListener('click', () => {
         delete appState.logs[selectedDateStr];
