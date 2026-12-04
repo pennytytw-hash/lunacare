@@ -1849,16 +1849,15 @@
         }
       }
 
-      let nearPeriod = false;
+      let marqueeMode = 'daily';
       if (todayPhase?.type === 'period' || todayPhase?.type === 'periodPred') {
-        nearPeriod = true;
-      } else if (cycles.length > 0) {
-        const nextPred = addDays(cycles.at(-1).start, avgCycle);
-        if (Math.abs(diffDays(todayStr, nextPred)) <= 5) {
-          nearPeriod = true;
-        }
+        marqueeMode = 'period';
+      } else if (cycles.length > 0 && Math.abs(diffDays(todayStr, addDays(cycles.at(-1).start, avgCycle))) <= 5) {
+        marqueeMode = 'period';
+      } else if (todayPhase?.type === 'ovulation') {
+        marqueeMode = 'ovulation';
       }
-      updateCalMarquee(nearPeriod);
+      updateCalMarquee(marqueeMode);
     }
 
     let marqueeTimer = null;
@@ -1898,26 +1897,25 @@
       }
     }
 
-    function updateCalMarquee(isNearPeriod) {
+    function updateCalMarquee(mode) {
       const lineEl = document.getElementById('calMarqueeLine');
       if (!lineEl) return;
 
-      const messages = isNearPeriod
-        ? [
-            '💡 雙擊日曆任一日期，可記錄分泌物、痛經或異常出血狀況',
-            '🩸 點選照護卡右上角血量圖示可切換「少 → 中 → 多 → 取消」，按 🏁 標記結束'
-          ]
-        : [
-            '💡 雙擊日曆任一日期，可記錄分泌物、痛經或異常出血狀況'
-          ];
+      const baseTip = '💡 雙擊或長按日曆任一日期，可記錄經期、分泌物或腸胃泌尿狀況';
+      const modeTipMap = {
+        period: '🩸 經期快捷鍵：按 🩸 可切換「少 → 中 → 多 → 取消」，按 🏁 標記結束',
+        ovulation: '💧 排卵快捷鍵：按 💧 可切換「蛋清 → 乳白 → 水狀」，按 💩 記錄排便狀態',
+        daily: '💩 日常快捷鍵：按 💩 可切換「無排便 → 硬便 → 軟便」，按 🥤 標記缺水深黃'
+      };
+      const messages = [baseTip, modeTipMap[mode] || modeTipMap.daily];
 
       marqueeMessagesCache = messages;
 
-      if (marqueeNearMode === isNearPeriod && marqueeTimer) {
+      if (marqueeNearMode === mode && marqueeTimer) {
         syncMarqueeMaxHeight(messages);
         return;
       }
-      marqueeNearMode = isNearPeriod;
+      marqueeNearMode = mode;
       marqueeIdx = 0;
 
       if (marqueeTimer) {
