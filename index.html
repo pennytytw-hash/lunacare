@@ -600,6 +600,13 @@
       border-color: var(--period-pred-border);
     }
 
+    .med-pill-btn.rest {
+      background: var(--border-color);
+      color: var(--text-sub);
+      border-style: dashed;
+      opacity: 0.85;
+    }
+
     .med-extend-tip {
       font-size: 0.76rem;
       line-height: 1.45;
@@ -2741,6 +2748,8 @@
               cls += ' taken';
             } else if (!st.isInRestPhase && st.isScheduledDay) {
               cls += ' due';
+            } else {
+              cls += ' rest';
             }
             return `<button type="button" class="${cls}" data-medid="${med.id}">💊 ${med.name}</button>`;
           }).join('');
