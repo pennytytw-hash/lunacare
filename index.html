@@ -846,15 +846,25 @@
       margin-top: 6px;
     }
 
+    .heatmap-grid.hm-5col {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
     .hm-cell {
       border-radius: 7px;
-      padding: 4px 2px;
+      padding: 5px 2px;
       text-align: center;
       font-size: 0.68rem;
       font-weight: 700;
       background: var(--bg-card);
       color: var(--text-sub);
       border: 1px solid var(--border-color);
+      cursor: pointer;
+    }
+
+    .hm-cell.hm-selected {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
     }
 
     .hm-cell.hm-1 {
@@ -991,7 +1001,7 @@
     <header class="top-bar">
       <div class="brand-title">🌙 生理健康日誌</div>
       <div class="top-actions">
-        <button class="icon-btn" id="openStatsBtn">📊 週期分析</button>
+        <button class="icon-btn" id="openStatsBtn">📊 分析</button>
         <button class="icon-btn" id="openSettingsBtn">⚙️ 設定</button>
       </div>
     </header>
@@ -1025,7 +1035,7 @@
         <span class="legend-item"><i class="legend-swatch phase-luteal"></i>黃體期</span>
       </div>
       <div class="marquee-wrap" id="calMarqueeWrap">
-        <div class="marquee-line" id="calMarqueeLine">💡 雙擊日曆任一日期，可記錄分泌物、痛經、排便或排尿狀況</div>
+        <div class="marquee-line" id="calMarqueeLine">💡 雙擊日曆任一日期，可記錄經期、分泌物或腸胃泌尿狀況</div>
       </div>
     </section>
 
@@ -1303,8 +1313,8 @@
 
         <div class="chart-card">
           <div class="chart-title">
-            <span>🗓️ D1～D28 週期症狀熱區圖（近 6 次疊加）</span>
-            <span style="font-size:0.68rem; color:var(--text-sub);">色深＝高頻不適</span>
+            <span>🗓️ 經期與經前症狀加權熱區圖（近 6 次）</span>
+            <span style="font-size:0.68rem; color:var(--text-sub);">點格子看明細</span>
           </div>
           <div id="cycleHeatmapBox"></div>
         </div>
@@ -2055,7 +2065,7 @@
       const lineEl = document.getElementById('calMarqueeLine');
       if (!lineEl) return;
 
-      const baseTip = '💡 雙擊或長按日曆任一日期，可記錄經期、分泌物或腸胃泌尿狀況';
+      const baseTip = '💡 雙擊日曆任一日期，可記錄經期、分泌物或腸胃泌尿狀況';
       const modeTipMap = {
         period: '🩸 經期快捷鍵：按 🩸 可切換「少 → 中 → 多 → 取消」，按 🏁 標記結束',
         ovulation: '💧 排卵快捷鍵：按 💧 可切換「蛋清 → 乳白 → 水狀」，按 💩 記錄排便狀態',
@@ -2935,63 +2945,148 @@
       }
     }
 
+    function calcDayDiscomfortWeight(lg) {
+      if (!lg) return { score: 0, labels: new Array() };
+      let score = 0;
+      const labels = new Array();
+
+      const p = Number(lg.pain || 0);
+      if (p === 1) { score += 0.5; labels.push('輕微悶痛'); }
+      else if (p === 2) { score += 1.0; labels.push('中度痛經'); }
+      else if (p >= 3) { score += 2.0; labels.push('劇烈痛經'); }
+
+      const sType = lg.stoolType || 'none';
+      if (sType === 'hard') { score += 0.5; labels.push('顆粒硬便'); }
+      else if (sType === 'soft_loose') { score += 0.5; labels.push('軟糊泥狀'); }
+      else if (sType === 'no_bm') { score += 1.0; labels.push('無排便'); }
+      else if (sType === 'scanty_thin') { score += 1.0; labels.push('細碎/細條'); }
+      else if (sType === 'watery') { score += 2.0; labels.push('水狀腹瀉'); }
+
+      if (['black', 'red', 'pale'].includes(lg.stoolColor)) {
+        score += 2.0;
+        labels.push('便色異常');
+      }
+      if (['amber_tea', 'pink_red'].includes(lg.urineColor)) {
+        score += 2.0;
+        labels.push('尿色異常');
+      } else if (lg.urineColor === 'dark_yellow') {
+        score += 0.5;
+        labels.push('深黃缺水');
+      }
+
+      if (['curdy', 'yellow_green', 'odor_itch'].includes(lg.mucus)) {
+        score += 2.0;
+        labels.push('分泌物警訊');
+      }
+
+      const mildSyms = ['長痘痘', '水腫疲勞', '情緒波動', '乳房脹痛', '腹脹氣', '尿急殘尿感', '泡泡尿'];
+      const modSyms = ['腰痠背痛', '頭痛頭暈', '腸胃不適', '骨盆痛', '服用止痛藥', '排便費力', '腹痛絞痛', '排便≥3次', '頻尿', '夜尿≥2次'];
+      const severeSyms = ['大血塊(>2.5cm)', '性行為後出血', '解尿灼熱', '生病/發燒'];
+
+      const syms = Array.isArray(lg.symptoms) ? lg.symptoms : new Array();
+      syms.forEach((s) => {
+        if (severeSyms.includes(s)) { score += 2.0; labels.push(s); }
+        else if (modSyms.includes(s)) { score += 1.0; labels.push(s); }
+        else if (mildSyms.includes(s)) { score += 0.5; labels.push(s); }
+      });
+
+      return { score, labels };
+    }
+
     function renderCycleHeatmap(cycles) {
       const box = document.getElementById('cycleHeatmapBox');
       if (!box) return;
       const recentSix = cycles.slice(-6);
       if (recentSix.length === 0) {
-        box.innerHTML = '<div style="font-size:0.76rem; color:var(--text-sub); padding:6px 0;">尚無足夠週期紀錄建立 D1～D28 熱區圖</div>';
+        box.innerHTML = '<div style="font-size:0.76rem; color:var(--text-sub); padding:6px 0;">尚無足夠週期紀錄建立熱區圖</div>';
         return;
       }
 
-      const dayCounts = new Array(28).fill(0);
-      const dayTopSyms = Array.from({ length: 28 }, () => new Array());
+      const periodSlots = Array.from({ length: 7 }, (_, i) => ({
+        key: `p_${i}`,
+        label: `經D${i + 1}`,
+        fullTitle: `月經期第 ${i + 1} 天`,
+        totalScore: 0,
+        symFreq: {}
+      }));
+
+      const pmsSlots = Array.from({ length: 5 }, (_, i) => ({
+        key: `pre_${5 - i}`,
+        label: `前${5 - i}天`,
+        fullTitle: `經前第 ${5 - i} 天`,
+        totalScore: 0,
+        symFreq: {}
+      }));
 
       recentSix.forEach((c) => {
-        const maxSpan = Math.min(28, c.cycleLength || 28);
-        for (let d = 0; d < maxSpan; d++) {
+        for (let d = 0; d < 7; d++) {
           const ds = addDays(c.start, d);
-          const lg = appState.logs[ds];
-          if (!lg) continue;
-          const syms = Array.isArray(lg.symptoms) ? lg.symptoms : new Array();
-          const hasDiscomfort = Number(lg.pain || 0) >= 2
-            || (lg.stoolType && lg.stoolType !== 'none')
-            || syms.length > 0;
-          if (hasDiscomfort) {
-            dayCounts[d]++;
-            if (Number(lg.pain || 0) >= 2) dayTopSyms[d].push('痛經');
-            if (lg.stoolType === 'no_bm' || lg.stoolType === 'hard') dayTopSyms[d].push('便秘');
-            if (lg.stoolType === 'soft_loose' || lg.stoolType === 'watery') dayTopSyms[d].push('腹瀉');
-            syms.slice(0, 2).forEach((s) => dayTopSyms[d].push(s));
+          const res = calcDayDiscomfortWeight(appState.logs[ds]);
+          if (res.score > 0) {
+            periodSlots.at(d).totalScore += res.score;
+            res.labels.forEach((lbl) => {
+              periodSlots.at(d).symFreq[lbl] = (periodSlots.at(d).symFreq[lbl] || 0) + 1;
+            });
+          }
+        }
+        for (let offset = 5; offset >= 1; offset--) {
+          const ds = addDays(c.start, -offset);
+          const res = calcDayDiscomfortWeight(appState.logs[ds]);
+          const slotIdx = 5 - offset;
+          if (res.score > 0) {
+            pmsSlots.at(slotIdx).totalScore += res.score;
+            res.labels.forEach((lbl) => {
+              pmsSlots.at(slotIdx).symFreq[lbl] = (pmsSlots.at(slotIdx).symFreq[lbl] || 0) + 1;
+            });
           }
         }
       });
 
-      const gridHtml = dayCounts.map((cnt, idx) => {
-        const cls = cnt >= 3 ? 'hm-3' : (cnt === 2 ? 'hm-2' : (cnt === 1 ? 'hm-1' : ''));
-        const uniq = [...new Set(dayTopSyms.at(idx))].slice(0, 2).join('/');
-        return `<div class="hm-cell ${cls}" title="週期第 ${idx + 1} 天：${uniq || '無明顯不適'}">D${idx + 1}</div>`;
-      }).join('');
+      const renderSlotBtn = (slot) => {
+        const sc = slot.totalScore;
+        const cls = sc >= 3.0 ? 'hm-3' : (sc >= 1.5 ? 'hm-2' : (sc >= 0.5 ? 'hm-1' : ''));
+        const topList = Object.entries(slot.symFreq)
+          .sort((a, b) => b.at(1) - a.at(1))
+          .slice(0, 3)
+          .map((e) => `${e.at(0)}(${e.at(1)}次)`)
+          .join('、');
+        const detailTxt = topList
+          ? `${slot.fullTitle}｜加權積分 ${sc.toFixed(1)} 分：${topList}`
+          : `${slot.fullTitle}｜加權積分 0 分（無明顯不適紀錄）`;
+        return `<div class="hm-cell ${cls}" data-detail="${detailTxt}">${slot.label}</div>`;
+      };
 
       box.innerHTML = `
-        <div class="heatmap-grid">${gridHtml}</div>
-        <div style="font-size:0.71rem; color:var(--text-sub); margin-top:6px;">對齊每次經期首日（D1）疊加近 ${recentSix.length} 次週期，色塊越深代表該週期日越常出現痛經、腸胃或身體不適。</div>
+        <div style="font-size:0.71rem; color:var(--text-sub); margin-top:4px;">🩸 月經期（對齊經期首日順推）</div>
+        <div class="heatmap-grid">${periodSlots.map(renderSlotBtn).join('')}</div>
+        <div style="font-size:0.71rem; color:var(--text-sub); margin-top:8px;">🌙 經前症候群窗口（對齊經期首日回推）</div>
+        <div class="heatmap-grid hm-5col">${pmsSlots.map(renderSlotBtn).join('')}</div>
+        <div id="hmDetailCaption" style="margin-top:8px; padding:6px 9px; border-radius:8px; background:var(--bg-card); border:1px solid var(--border-color); font-size:0.73rem; color:var(--text-main);">👆 點選上方任一格子，可檢視該日加權積分與高頻不適項目</div>
       `;
+
+      box.querySelectorAll('.hm-cell').forEach((cellEl) => {
+        cellEl.addEventListener('click', () => {
+          box.querySelectorAll('.hm-cell.hm-selected').forEach((other) => other.classList.remove('hm-selected'));
+          cellEl.classList.add('hm-selected');
+          const cap = document.getElementById('hmDetailCaption');
+          if (cap) cap.textContent = cellEl.dataset.detail || '';
+        });
+      });
     }
 
     function renderMedicalCharts(cycles) {
       const chartBox = document.getElementById('trendChartContainer');
       const summaryEl = document.getElementById('clinicalSummaryBox');
       const patternEl = document.getElementById('dailyPatternChart');
-      const recent = cycles.slice(-8);
+      const recent = cycles.slice(-6);
 
       if (recent.length === 0) {
         chartBox.innerHTML = '<div style="font-size:0.78rem; color:var(--text-sub); padding:12px 0; text-align:center;">尚無足夠週期資料繪製折線圖</div>';
       } else {
-        const w = Math.max(300, recent.length * 52);
+        const w = 320;
         const h = 155;
-        const padL = 26;
-        const padR = 18;
+        const padL = 24;
+        const padR = 16;
         const padT = 18;
         const padB = 26;
         const plotW = w - padL - padR;
@@ -3035,7 +3130,7 @@
           : '';
 
         chartBox.innerHTML = `
-          <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;">
+          <svg viewBox="0 0 ${w} ${h}" style="display:block; width:100%; height:auto;">
             <rect x="${padL}" y="${y35}" width="${plotW}" height="${(Number(y21) - Number(y35)).toFixed(1)}" fill="rgba(158, 123, 143, 0.1)" />
             <line x1="${padL}" y1="${y35}" x2="${w - padR}" y2="${y35}" stroke="var(--border-color)" stroke-dasharray="3,3" />
             <line x1="${padL}" y1="${y21}" x2="${w - padR}" y2="${y21}" stroke="var(--border-color)" stroke-dasharray="3,3" />
@@ -4270,44 +4365,30 @@
       });
 
       const daysGridEl = document.getElementById('daysGrid');
-      let gridPressTimer = null;
-      let gridIsLongPress = false;
-
-      daysGridEl.addEventListener('pointerdown', (e) => {
-        if (e.button && e.button !== 0) return;
-        const cell = e.target.closest('.day-cell[data-date]');
-        if (!cell) return;
-        gridIsLongPress = false;
-        const dStr = cell.dataset.date;
-        gridPressTimer = setTimeout(() => {
-          gridIsLongPress = true;
-          selectCalendarDate(dStr);
-          openLogDrawer();
-        }, 450);
-      });
-
-      ['pointermove', 'pointerup', 'pointercancel'].forEach((evtName) => {
-        daysGridEl.addEventListener(evtName, () => {
-          if (gridPressTimer) {
-            clearTimeout(gridPressTimer);
-            gridPressTimer = null;
-          }
-        });
-      });
+      let lastTapDate = '';
+      let lastTapTime = 0;
 
       daysGridEl.addEventListener('click', (e) => {
         const cell = e.target.closest('.day-cell[data-date]');
         if (!cell) return;
-        if (gridIsLongPress) {
-          gridIsLongPress = false;
-          return;
+        const dStr = cell.dataset.date;
+        const nowTs = Date.now();
+        selectCalendarDate(dStr);
+        if (lastTapDate === dStr && (nowTs - lastTapTime) <= 340) {
+          lastTapDate = '';
+          lastTapTime = 0;
+          openLogDrawer();
+        } else {
+          lastTapDate = dStr;
+          lastTapTime = nowTs;
         }
-        selectCalendarDate(cell.dataset.date);
       });
 
       daysGridEl.addEventListener('dblclick', (e) => {
         const cell = e.target.closest('.day-cell[data-date]');
         if (!cell) return;
+        lastTapDate = '';
+        lastTapTime = 0;
         selectCalendarDate(cell.dataset.date);
         openLogDrawer();
       });
