@@ -3431,44 +3431,6 @@
           ${bu30.redFlagTimeline.length > 0 ? `<div style="margin-top:4px; color:var(--period-text);">${bu30.redFlagTimeline.slice(-3).join('<br>')}</div>` : ''}
         </div>
       `;
-        setDrawerOpen('doctorCardModal', true);
-        return;
-      }
-
-      const { avgCycle, avgPeriod } = getCycleMetrics(cycles);
-      const lastCycle = cycles.length > 0 ? cycles.at(-1) : null;
-      const lmpText = lastCycle ? `${lastCycle.start}（${lastCycle.explicitEnd ? `至 ${lastCycle.end}，共 ${lastCycle.periodLength} 天` : '進行中/尚未按結束'}）` : '尚無經期紀錄';
-
-      const lens6 = cycles.slice(-6).map((c) => c.cycleLength).filter((v) => v && v >= 15 && v <= 65);
-      const rangeText = lens6.length >= 2 ? `${Math.min(...lens6)}～${Math.max(...lens6)} 天` : '資料不足';
-
-      const gynFlags = new Array();
-      if (clinical.pureSpotEpisodes?.length) gynFlags.push(`純點滴預期經期 ${clinical.pureSpotEpisodes.length} 次`);
-      if (clinical.imbEvents?.length) gynFlags.push(`近90天非經期點滴 ${clinical.imbEvents.length} 天`);
-      if (clinical.abnormalMucusEvents?.length) gynFlags.push(`分泌物異常警訊 ${clinical.abnormalMucusEvents.length} 次`);
-      if (clinical.factorEvents?.length) {
-        const recentTags = [...new Set(clinical.factorEvents.flatMap((x) => x.tags))].join('、');
-        gynFlags.push(`近期用藥/干擾：${recentTags}`);
-      }
-
-      bodyEl.innerHTML = `
-        <div class="doc-section">
-          <div style="font-weight:700; color:var(--primary); margin-bottom:4px;">🩸 婦科核心基準</div>
-          <div>• <strong>末次月經首日 (LMP)</strong>：${lmpText}</div>
-          <div>• <strong>平均週期 / 經期</strong>：${avgCycle} 天 / ${avgPeriod} 天（近半年範圍：${rangeText}）</div>
-          <div>• <strong>推估黃體期</strong>：${clinical.avgLuteal !== null ? `約 ${clinical.avgLuteal} 天` : '尚無足夠蛋清分泌物推算'}</div>
-        </div>
-        <div class="doc-section">
-          <div style="font-weight:700; color:var(--period-text); margin-bottom:4px;">⚠️ 近 90 天婦科觀察重點</div>
-          <div>${gynFlags.length > 0 ? gynFlags.map((f) => `• ${f}`).join('<br>') : '• 無特別標記之異常出血或感染警訊'}</div>
-        </div>
-        <div class="doc-section" style="margin-bottom:0;">
-          <div style="font-weight:700; color:var(--ovulation-text); margin-bottom:4px;">🍃 近 30 天腸胃與泌尿摘要</div>
-          <div>• 無排便/硬便 ${bu30.constipDays30} 天（最長連續無便 ${bu30.maxConsecNoBm} 天）｜腹瀉 ${bu30.diarrheaDays30} 天</div>
-          <div>• 泌尿不適/血尿 ${bu30.utiDays30} 天｜近14天夜尿 ${bu30.nocturiaDays14} 天、泡泡尿 ${bu30.foamUrineDays14} 天</div>
-          ${bu30.redFlagTimeline.length > 0 ? `<div style="margin-top:4px; color:var(--period-text);">${bu30.redFlagTimeline.slice(-3).join('<br>')}</div>` : ''}
-        </div>
-      `;
 
       setDrawerOpen('doctorCardModal', true);
     }
