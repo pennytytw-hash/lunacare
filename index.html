@@ -591,10 +591,28 @@
       border-bottom: 1px solid var(--border-color);
     }
 
+    .cal-expand-btn {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      border: none;
+      border-radius: 999px;
+      padding: 4px 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .cal-expand-btn:active {
+      transform: scale(0.95);
+    }
+
     .drawer-tabs {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
       padding: 4px;
       background: var(--bg-soft);
       border-radius: 12px;
@@ -605,12 +623,13 @@
       border: none;
       background: transparent;
       color: var(--text-sub);
-      font-size: 0.84rem;
+      font-size: 0.78rem;
       font-weight: 700;
-      padding: 8px 10px;
+      padding: 8px 4px;
       border-radius: 9px;
       cursor: pointer;
       transition: all 0.18s ease;
+      white-space: nowrap;
     }
 
     .drawer-tab-btn.active {
@@ -857,7 +876,10 @@
 
     <section class="calendar-card">
       <div class="cal-header">
-        <div class="cal-month-title" id="calMonthTitle">2026年 11月</div>
+        <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+          <div class="cal-month-title" id="calMonthTitle">2026年 12月</div>
+          <button type="button" class="cal-expand-btn" id="toggleCalExpandBtn">展開全月 ▾</button>
+        </div>
         <div class="cal-nav-group">
           <button class="icon-btn" id="prevMonthBtn">◀</button>
           <button class="icon-btn" id="todayBtn">今天</button>
@@ -876,13 +898,13 @@
         <span class="legend-item"><i class="legend-swatch phase-luteal"></i>黃體期</span>
       </div>
       <div class="marquee-wrap" id="calMarqueeWrap">
-        <div class="marquee-line" id="calMarqueeLine">💡 雙擊日曆任一日期，可記錄分泌物、痛經或異常出血狀況</div>
+        <div class="marquee-line" id="calMarqueeLine">💡 雙擊日曆任一日期，可記錄分泌物、痛經、排便或排尿狀況</div>
       </div>
     </section>
 
     <section class="care-card">
       <div class="care-header">
-        <div class="care-date" id="selectedDateTitle">2026-11-30</div>
+        <div class="care-date" id="selectedDateTitle">2026-12-04</div>
         <div class="care-right-tools">
           <span class="phase-pill" id="selectedPhaseTag">濾泡期</span>
           <button type="button" class="quick-tool-btn" id="quickFlowBtn" title="點選依序切換：少 → 中 → 多 → 取消">🩸</button>
@@ -892,6 +914,7 @@
       <div class="pain-comfort-box" id="painComfortBox"></div>
       <div class="pain-comfort-box" id="mucusComfortBox"></div>
       <div class="pain-comfort-box" id="symptomComfortBox"></div>
+      <div class="pain-comfort-box" id="bowelUrineComfortBox"></div>
       <div class="care-tips" id="selectedCareTips">
         <strong>🌿 今日婦科照護與注意事項</strong>
         <span>請選擇日期檢視對應階段的生理變化與照護建議。</span>
@@ -911,8 +934,9 @@
       </div>
 
       <div class="drawer-tabs">
-        <button type="button" class="drawer-tab-btn active" id="tabPeriodBtn" data-tab="period">🩸 經期與痛經</button>
-        <button type="button" class="drawer-tab-btn" id="tabMucusBtn" data-tab="mucus">💧 分泌物觀察</button>
+        <button type="button" class="drawer-tab-btn active" id="tabPeriodBtn" data-tab="period">🩸 經期痛經</button>
+        <button type="button" class="drawer-tab-btn" id="tabMucusBtn" data-tab="mucus">💧 分泌物</button>
+        <button type="button" class="drawer-tab-btn" id="tabBowelUrineBtn" data-tab="bowelUrine">🚽 排便排尿</button>
       </div>
 
       <div id="logTabPeriodPane">
@@ -965,6 +989,55 @@
             <div>• <strong>透明蛋清拉絲</strong>：排卵期雌激素高峰表現，清澈可拉絲，代表受孕力最高窗口。</div>
             <div>• <strong>水狀濕潤</strong>：排卵前後常見，無色無臭屬正常生理變化。</div>
             <div>• <strong>⚠️ 異常警訊</strong>：若呈豆腐渣狀（常見念珠菌）、黃綠色泡沫（常見滴蟲）或灰白魚腥味伴隨外陰搔癢灼熱，建議至婦產科檢查，切勿自行灌洗陰道。</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="logTabBowelUrinePane" style="display: none;">
+        <div class="form-group">
+          <label class="form-label">💩 排便異常型態（正常順暢無需點選，再點一次取消）</label>
+          <div class="chip-group" id="stoolTypeChips">
+            <button type="button" class="chip" data-val="no_bm">今日無排便</button>
+            <button type="button" class="chip" data-val="hard">顆粒硬球/乾裂(1~2型)</button>
+            <button type="button" class="chip" data-val="scanty_thin">少許細碎/變細條</button>
+            <button type="button" class="chip" data-val="soft_loose">軟糊/鬆散泥狀(5~6型)</button>
+            <button type="button" class="chip warn-chip" data-val="watery">⚠️ 水狀無固體(7型)</button>
+          </div>
+          <div class="chip-group" id="stoolColorChips" style="margin-top: 8px;">
+            <button type="button" class="chip warn-chip" data-val="black">⚠️ 瀝青黑便</button>
+            <button type="button" class="chip warn-chip" data-val="red">⚠️ 鮮紅/暗紅血便</button>
+            <button type="button" class="chip warn-chip" data-val="pale">⚠️ 灰白/陶土色</button>
+          </div>
+          <div class="chip-group" id="bowelSymChips" style="margin-top: 8px;">
+            <button type="button" class="chip" data-sym="單日排便≥3次">單日排便≥3次</button>
+            <button type="button" class="chip" data-sym="排便費力/解不乾淨">排便費力/解不乾淨</button>
+            <button type="button" class="chip" data-sym="腹脹/脹氣">腹脹/脹氣</button>
+            <button type="button" class="chip" data-sym="腹痛/絞痛">腹痛/絞痛</button>
+          </div>
+          <div class="flow-guide-box">
+            <div>• <strong>正常基準（無需點選）</strong>：香蕉或光滑長條狀（直徑約 2～3 cm）、棕褐色；<strong>馬桶水暈開黃褐色為正常膽色素</strong>，非便血。</div>
+            <div>• <strong>顆粒硬球 vs. 細碎/細條</strong>：一顆顆羊屎狀為缺水便秘；僅零星碎塊或細如鉛筆/扁平麵條（&lt;1 cm）為排便不完全或腸道偏窄。</div>
+            <div>• <strong>顏色分辨</strong>：<strong>瀝青黑</strong>像柏油或黑芝麻糊帶光澤（先排除鐵劑、胃藥、豬鴨血、墨魚汁）；<strong>鮮紅/暗紅</strong>需排除火龍果與甜菜根；<strong>灰白</strong>如粉筆灰。</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">💧 排尿與水分異常觀察（淡黃清澈無需點選，以當日最異常為準）</label>
+          <div class="chip-group" id="urineColorChips">
+            <button type="button" class="chip" data-val="dark_yellow">深黃濃縮(缺水)</button>
+            <button type="button" class="chip warn-chip" data-val="amber_tea">⚠️ 深褐/茶色尿</button>
+            <button type="button" class="chip warn-chip" data-val="pink_red">⚠️ 粉紅/洗肉水血尿</button>
+          </div>
+          <div class="chip-group" id="urineSymChips" style="margin-top: 8px;">
+            <button type="button" class="chip" data-sym="頻尿(2小時內多次)">頻尿(2小時內多次)</button>
+            <button type="button" class="chip" data-sym="夜尿(睡醒排尿≥2次)">夜尿(睡醒排尿≥2次)</button>
+            <button type="button" class="chip warn-chip" data-sym="解尿灼熱/刺痛">⚠️ 解尿灼熱/刺痛</button>
+            <button type="button" class="chip" data-sym="尿急/殘尿感">尿急/殘尿感</button>
+            <button type="button" class="chip" data-sym="泡泡尿久不散">泡泡尿久不散</button>
+          </div>
+          <div class="flow-guide-box">
+            <div>• <strong>正常基準（無需點選）</strong>：白天尿色呈<strong>淡黃清澈</strong>（如稀釋檸檬水）；晨起第一泡偏深黃屬正常濃縮，吃 B 群呈亮螢光黃亦屬正常。</div>
+            <div>• <strong>記錄原則</strong>：日常水分看白天多數尿色（如蘋果汁/烏龍茶色選<strong>深黃濃縮</strong>）；但任一時段出現<strong>茶色（濃紅茶/可樂）、血尿或解尿灼熱/頻尿</strong>，一律以最異常狀態記錄。</div>
           </div>
         </div>
       </div>
@@ -1048,6 +1121,11 @@
         <div id="dailyPatternChart" style="width:100%;"></div>
       </div>
 
+      <div class="chart-card">
+        <div class="chart-title"><span>🚽 腸胃與泌尿健康觀察（近 30 天獨立評估）</span></div>
+        <div id="bowelUrineSummaryBox" style="font-size:0.78rem; color:var(--text-sub); line-height:1.55;"></div>
+      </div>
+
       <div class="btn-grid-2" style="margin-bottom: 14px;">
         <button class="secondary-btn" id="exportCsvBtn">📊 匯出歷史 (.csv)</button>
         <button class="secondary-btn" id="exportTxtBtn">📄 看診摘要 (.txt)</button>
@@ -1100,12 +1178,12 @@
       <div class="form-group">
         <label class="form-label">🚀 版本檢查與快取維護</label>
         <button class="primary-btn" id="forceUpdateBtn">🔄 強制檢查更新(清除快取重載)</button>
-        <div class="version-footer" id="versionStatusText">版本:v1.4 | 已用 0.0 KB (0.0%)</div>
+        <div class="version-footer" id="versionStatusText">版本:v1.5 | 已用 0.0 KB (0.0%)</div>
       </div>
     </div>
   </div>
   <script>
-    const APP_VERSION = 'v1.4';
+    const APP_VERSION = 'v1.5';
     const CURRENT_SCHEMA_VERSION = 2;
     const STORAGE_KEYS = {
       DATA: 'lunacare_data',
@@ -1628,6 +1706,7 @@
         guard++;
       }
     }
+    let isCalendarExpanded = false;
     let cachedComputed = null;
 
     function getComputedCycleSnapshot(forceRecompute = false) {
@@ -1800,75 +1879,115 @@
       }
     }
 
+    function buildDayCellElement(dStr, dayNumLabel, phaseMap, todayStr) {
+      const cell = document.createElement('div');
+      cell.className = 'day-cell';
+      cell.dataset.date = dStr;
+      if (dStr === todayStr) cell.classList.add('today');
+      if (dStr === selectedDateStr) cell.classList.add('selected');
+
+      const pInfo = phaseMap[dStr];
+      let tagText = '';
+      if (pInfo) {
+        if (pInfo.type === 'spotting') {
+          cell.classList.add('phase-period-pred');
+          tagText = '點滴';
+        } else {
+          cell.classList.add(pInfo.isPeak ? 'phase-ovulation-peak' : PHASE_CARE_GUIDE[pInfo.type].css);
+          if (pInfo.type === 'period') tagText = `經D${pInfo.dayNum}`;
+          else if (pInfo.type === 'periodPred') tagText = `預D${pInfo.dayNum}`;
+          else if (!pInfo.hideLabel) {
+            if (pInfo.isPeak) tagText = '排卵日';
+            else if (pInfo.type === 'ovulation') tagText = '易孕期';
+            else if (pInfo.type === 'luteal') tagText = '黃體期';
+            else if (pInfo.type === 'follicular') tagText = '濾泡期';
+          }
+        }
+      }
+
+      const log = appState.logs[dStr];
+      let dotsHtml = '';
+      if (log) {
+        const warnMucus = ['curdy', 'yellow_green', 'odor_itch'].includes(log.mucus);
+        const syms = Array.isArray(log.symptoms) ? log.symptoms : new Array();
+        const postCoital = syms.includes('性行為後出血');
+        const warnBu = ['black', 'red', 'pale'].includes(log.stoolColor)
+          || ['amber_tea', 'pink_red'].includes(log.urineColor)
+          || syms.includes('解尿灼熱/刺痛')
+          || log.stoolType === 'watery';
+        const hasAlert = warnMucus || postCoital || warnBu;
+        const hasModPain = Number(log.pain || 0) >= 2;
+        const hasNormalRecord = (Number(log.pain || 0) === 1)
+          || (log.mucus && log.mucus !== 'none' && !warnMucus)
+          || (log.stoolType && log.stoolType !== 'none' && log.stoolType !== 'watery')
+          || (log.urineColor && log.urineColor === 'dark_yellow')
+          || syms.some((s) => s !== '性行為後出血' && s !== '解尿灼熱/刺痛')
+          || Boolean(log.note);
+
+        if (hasNormalRecord) dotsHtml += '<i class="dot"></i>';
+        if (hasModPain) dotsHtml += '<i class="dot dot-pain"></i>';
+        if (hasAlert) dotsHtml += '<i class="dot dot-alert"></i>';
+      }
+
+      cell.innerHTML = `
+        <span class="day-num">${dayNumLabel}</span>
+        <span class="day-tag">${tagText}</span>
+        <span class="day-dots">${dotsHtml}</span>
+      `;
+      return cell;
+    }
+
     function renderCalendar(phaseMap, todayStr) {
       const year = currentViewDate.getFullYear();
       const month = currentViewDate.getMonth();
-      document.getElementById('calMonthTitle').textContent = `${year}年 ${month + 1}月`;
+      const nowObj = new Date();
+      const isViewingCurrentMonth = (year === nowObj.getFullYear() && month === nowObj.getMonth());
+      if (!isViewingCurrentMonth) {
+        isCalendarExpanded = true;
+      }
 
-      const firstWeekday = new Date(year, month, 1).getDay();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const expandBtn = document.getElementById('toggleCalExpandBtn');
+      if (expandBtn) {
+        expandBtn.textContent = isCalendarExpanded ? '收合雙週 ▴' : '展開全月 ▾';
+      }
+
       const grid = document.getElementById('daysGrid');
       grid.innerHTML = '';
-
       const frag = document.createDocumentFragment();
 
-      for (let i = 0; i < firstWeekday; i++) {
-        const empty = document.createElement('div');
-        empty.className = 'day-cell empty';
-        frag.appendChild(empty);
-      }
+      if (!isCalendarExpanded && isViewingCurrentMonth) {
+        const sundayOffset = nowObj.getDay();
+        const thisSundayStr = addDays(todayStr, -sundayOffset);
+        const endNextWeekStr = addDays(thisSundayStr, 13);
+        const startM = Number(thisSundayStr.slice(5, 7));
+        const endM = Number(endNextWeekStr.slice(5, 7));
+        document.getElementById('calMonthTitle').textContent = startM === endM
+          ? `${year}年 ${startM}月（雙週）`
+          : `${year}年 ${startM}～${endM}月`;
 
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const cell = document.createElement('div');
-        cell.className = 'day-cell';
-        cell.dataset.date = dStr;
-        if (dStr === todayStr) cell.classList.add('today');
-        if (dStr === selectedDateStr) cell.classList.add('selected');
+        for (let i = 0; i < 14; i++) {
+          const dStr = addDays(thisSundayStr, i);
+          const dNum = Number(dStr.slice(8, 10));
+          const lbl = (dNum === 1 && i > 0) ? `${Number(dStr.slice(5, 7))}/1` : String(dNum);
+          frag.appendChild(buildDayCellElement(dStr, lbl, phaseMap, todayStr));
+        }
+      } else {
+        document.getElementById('calMonthTitle').textContent = `${year}年 ${month + 1}月`;
+        const firstWeekday = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-        const pInfo = phaseMap[dStr];
-        let tagText = '';
-        if (pInfo) {
-          if (pInfo.type === 'spotting') {
-            cell.classList.add('phase-period-pred');
-            tagText = '點滴';
-          } else {
-            cell.classList.add(pInfo.isPeak ? 'phase-ovulation-peak' : PHASE_CARE_GUIDE[pInfo.type].css);
-            if (pInfo.type === 'period') tagText = `經D${pInfo.dayNum}`;
-            else if (pInfo.type === 'periodPred') tagText = `預D${pInfo.dayNum}`;
-            else if (!pInfo.hideLabel) {
-              if (pInfo.isPeak) tagText = '排卵日';
-              else if (pInfo.type === 'ovulation') tagText = '易孕期';
-              else if (pInfo.type === 'luteal') tagText = '黃體期';
-              else if (pInfo.type === 'follicular') tagText = '濾泡期';
-            }
-          }
+        for (let i = 0; i < firstWeekday; i++) {
+          const empty = document.createElement('div');
+          empty.className = 'day-cell empty';
+          frag.appendChild(empty);
         }
 
-        const log = appState.logs[dStr];
-        let dotsHtml = '';
-        if (log) {
-          const warnMucus = ['curdy', 'yellow_green', 'odor_itch'].includes(log.mucus);
-          const postCoital = Array.isArray(log.symptoms) && log.symptoms.includes('性行為後出血');
-          const hasAlert = warnMucus || postCoital;
-          const hasModPain = Number(log.pain || 0) >= 2;
-          const hasNormalRecord = (Number(log.pain || 0) === 1)
-            || (log.mucus && log.mucus !== 'none' && !warnMucus)
-            || (Array.isArray(log.symptoms) && log.symptoms.some((s) => s !== '性行為後出血'))
-            || Boolean(log.note);
-
-          if (hasNormalRecord) dotsHtml += '<i class="dot"></i>';
-          if (hasModPain) dotsHtml += '<i class="dot dot-pain"></i>';
-          if (hasAlert) dotsHtml += '<i class="dot dot-alert"></i>';
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          frag.appendChild(buildDayCellElement(dStr, String(day), phaseMap, todayStr));
         }
-
-        cell.innerHTML = `
-          <span class="day-num">${day}</span>
-          <span class="day-tag">${tagText}</span>
-          <span class="day-dots">${dotsHtml}</span>
-        `;
-        frag.appendChild(cell);
       }
+
       grid.appendChild(frag);
       syncTodayBtnState();
     }
@@ -1999,6 +2118,42 @@
         }
       }
 
+      const buBox = document.getElementById('bowelUrineComfortBox');
+      if (buBox) {
+        const syms = Array.isArray(log?.symptoms) ? log.symptoms : new Array();
+        const sType = log?.stoolType || 'none';
+        const sCol = log?.stoolColor || 'none';
+        const uCol = log?.urineColor || 'none';
+        const buCards = new Array();
+
+        if (syms.includes('解尿灼熱/刺痛') || syms.includes('頻尿(2小時內多次)') || uCol === 'pink_red') {
+          buCards.push('<strong>🌷 私密與泌尿呵護提醒（下泌尿道刺激徵兆）</strong><div style="margin-top:3px;">出現頻尿、解尿灼熱或粉紅尿色時，建議今日分次補充 2,000～2,500 ml 白開水幫助沖刷尿道、切勿憋尿，如廁後務必由前往後擦拭；若症狀持續超過 24 小時，或伴隨發燒、畏寒、後腰部單側敲痛，請儘早至泌尿科或家醫科檢查。</div>');
+        }
+        if (['black', 'red', 'pale'].includes(sCol)) {
+          buCards.push('<strong>🤍 貼心健康觀察提醒（糞便顏色異常）</strong><div style="margin-top:3px;">請先回想近 1～2 天是否曾服用鐵劑、胃藥，或食用豬血鴨血、紅肉火龍果、墨魚汁等深色食物；若已排除飲食與藥物因素，仍出現瀝青黑便、血便或灰白便，建議儘早至肝膽腸胃科評估，若伴隨頭暈或劇烈腹痛請立即就醫。</div>');
+        }
+        if (sType === 'watery' || (sType === 'soft_loose' && (syms.includes('腹痛/絞痛') || syms.includes('單日排便≥3次')))) {
+          buCards.push('<strong>🌷 腸胃舒緩建議（腸道敏感與腹瀉）</strong><div style="margin-top:3px;">腹瀉期間容易流失水分與電解質，建議小口飲用溫開水或稀釋電解質水，飲食先採清淡低渣（白粥、吐司、蘋果泥），暫時避開牛奶、咖啡、油炸與生冷食物；若單日水瀉超過 6 次或伴隨發燒，建議就醫評估。</div>');
+        }
+        if (sType === 'no_bm' || sType === 'hard' || sType === 'scanty_thin' || syms.includes('排便費力/解不乾淨')) {
+          buCards.push('<strong>🌷 腸道順暢小建議（排便偏硬／蠕動較慢）</strong><div style="margin-top:3px;">建議早晨起床先喝 300 ml 溫開水啟動胃結腸反射，三餐適量增加水溶性膳食纖維（燕麥、木耳、奇亞籽、熟蔬菜與奇異果），避免久坐並適度散步；如廁時腳下可墊小矮凳（微抬高膝蓋）會更好使力。</div>');
+        }
+        if (uCol === 'dark_yellow' || uCol === 'amber_tea' || syms.includes('泡泡尿久不散')) {
+          const waterMsg = syms.includes('泡泡尿久不散')
+            ? '排尿衝擊力道大或濃縮尿也可能產生短暫泡泡，若靜置 5～10 分鐘泡泡仍未消散且多次出現，下次健檢或看診時可順便驗一次尿常規（尿蛋白）。'
+            : '目前尿色偏濃代表身體水分不足，建議接下來 2～3 小時分次補充溫開水（每次 150～200 ml 吸收最好），減少含糖手搖飲與濃茶咖啡。';
+          buCards.push(`<strong>💧 飲水與代謝提醒</strong><div style="margin-top:3px;">${waterMsg}</div>`);
+        }
+
+        if (buCards.length > 0) {
+          buBox.style.display = 'block';
+          buBox.innerHTML = buCards.slice(0, 2).join('<div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--period-pred-border);"></div>');
+        } else {
+          buBox.style.display = 'none';
+          buBox.innerHTML = '';
+        }
+      }
+
       const summaryEl = document.getElementById('selectedLogSummary');
       if (!log) {
         summaryEl.textContent = '尚無當日健康紀錄';
@@ -2014,11 +2169,25 @@
           yellow_green: '⚠️黃綠色/泡沫狀',
           odor_itch: '⚠️魚腥異味/搔癢'
         };
+        const stoolTypeMap = {
+          none: '',
+          no_bm: '今日無排便',
+          hard: '顆粒硬球(1~2型)',
+          scanty_thin: '少許細碎/變細條',
+          soft_loose: '軟糊泥狀(5~6型)',
+          watery: '⚠️水狀無固體(7型)'
+        };
+        const stoolColMap = { none: '', black: '⚠️瀝青黑便', red: '⚠️鮮紅/暗紅血便', pale: '⚠️灰白/陶土色' };
+        const urineColMap = { none: '', dark_yellow: '深黃濃縮', amber_tea: '⚠️深褐/茶色尿', pink_red: '⚠️粉紅/洗肉水血尿' };
+
         const parts = new Array();
         if (log.flow && log.flow !== 'none') parts.push(`經血：${flowMap[log.flow]}`);
         if (log.isPeriodEnd) parts.push('本次經期結束日');
         if (log.pain > 0) parts.push(`痛經：${painMap[log.pain]}`);
         if (log.mucus && log.mucus !== 'none') parts.push(`分泌物：${mucusMap[log.mucus]}`);
+        if (log.stoolType && log.stoolType !== 'none') parts.push(`排便：${stoolTypeMap[log.stoolType]}`);
+        if (log.stoolColor && log.stoolColor !== 'none') parts.push(`便色：${stoolColMap[log.stoolColor]}`);
+        if (log.urineColor && log.urineColor !== 'none') parts.push(`尿色：${urineColMap[log.urineColor]}`);
         if (log.symptoms?.length) parts.push(`症狀：${log.symptoms.join('、')}`);
         if (log.note) parts.push(`備註：${log.note}`);
         summaryEl.textContent = parts.length ? `已紀錄｜${parts.join(' ｜ ')}` : '已建立空白紀錄';
@@ -2026,28 +2195,44 @@
     }
 
     function switchLogTab(tabName) {
-      const isPeriodTab = tabName === 'period';
-      const periodBtn = document.getElementById('tabPeriodBtn');
-      const mucusBtn = document.getElementById('tabMucusBtn');
-      const periodPane = document.getElementById('logTabPeriodPane');
-      const mucusPane = document.getElementById('logTabMucusPane');
-
-      if (periodBtn) periodBtn.classList.toggle('active', isPeriodTab);
-      if (mucusBtn) mucusBtn.classList.toggle('active', !isPeriodTab);
-      if (periodPane) periodPane.style.display = isPeriodTab ? 'block' : 'none';
-      if (mucusPane) mucusPane.style.display = isPeriodTab ? 'none' : 'block';
+      const tabMap = {
+        period: ['tabPeriodBtn', 'logTabPeriodPane'],
+        mucus: ['tabMucusBtn', 'logTabMucusPane'],
+        bowelUrine: ['tabBowelUrineBtn', 'logTabBowelUrinePane']
+      };
+      Object.entries(tabMap).forEach((entry) => {
+        const key = entry.at(0);
+        const ids = entry.at(1);
+        const btn = document.getElementById(ids.at(0));
+        const pane = document.getElementById(ids.at(1));
+        const active = key === tabName;
+        if (btn) btn.classList.toggle('active', active);
+        if (pane) pane.style.display = active ? 'block' : 'none';
+      });
     }
 
     function openLogDrawer() {
       document.getElementById('logDrawerTitle').textContent = `紀錄 ${selectedDateStr}`;
-      const log = appState.logs[selectedDateStr] || { flow: 'none', pain: 0, mucus: 'none', symptoms: new Array(), note: '' };
+      const log = appState.logs[selectedDateStr] || {
+        flow: 'none',
+        pain: 0,
+        mucus: 'none',
+        stoolType: 'none',
+        stoolColor: 'none',
+        urineColor: 'none',
+        symptoms: new Array(),
+        note: ''
+      };
 
       setSingleChip('flowChips', log.flow || 'none');
       setSingleChip('painChips', String(log.pain || 0));
       setSingleChip('mucusChips', log.mucus || 'none');
+      setSingleChip('stoolTypeChips', log.stoolType || 'none');
+      setSingleChip('stoolColorChips', log.stoolColor || 'none');
+      setSingleChip('urineColorChips', log.urineColor || 'none');
       updatePeriodEndChipUI(Boolean(log.isPeriodEnd));
 
-      document.querySelectorAll('#symptomChips .chip, #flowDetailChips .chip').forEach((btn) => {
+      document.querySelectorAll('#symptomChips .chip, #flowDetailChips .chip, #bowelSymChips .chip, #urineSymChips .chip').forEach((btn) => {
         btn.classList.toggle('active', (log.symptoms || []).includes(btn.dataset.sym));
       });
       document.getElementById('noteInput').value = log.note || '';
@@ -2090,14 +2275,17 @@
       const flow = getSingleChip('flowChips');
       const pain = Number(getSingleChip('painChips')) || 0;
       const mucus = getSingleChip('mucusChips');
+      const stoolType = getSingleChip('stoolTypeChips');
+      const stoolColor = getSingleChip('stoolColorChips');
+      const urineColor = getSingleChip('urineColorChips');
       const isPeriodEnd = document.getElementById('periodEndToggleChip')?.classList.contains('active') || false;
-      const symptoms = Array.from(document.querySelectorAll('#symptomChips .chip.active, #flowDetailChips .chip.active')).map((b) => b.dataset.sym);
+      const symptoms = Array.from(document.querySelectorAll('#symptomChips .chip.active, #flowDetailChips .chip.active, #bowelSymChips .chip.active, #urineSymChips .chip.active')).map((b) => b.dataset.sym);
       const note = document.getElementById('noteInput').value.trim();
 
-      if (flow === 'none' && pain === 0 && mucus === 'none' && !isPeriodEnd && symptoms.length === 0 && !note) {
+      if (flow === 'none' && pain === 0 && mucus === 'none' && stoolType === 'none' && stoolColor === 'none' && urineColor === 'none' && !isPeriodEnd && symptoms.length === 0 && !note) {
         delete appState.logs[selectedDateStr];
       } else {
-        appState.logs[selectedDateStr] = { flow, pain, mucus, isPeriodEnd, symptoms, note };
+        appState.logs[selectedDateStr] = { flow, pain, mucus, stoolType, stoolColor, urineColor, isPeriodEnd, symptoms, note };
       }
 
       saveAll();
@@ -2105,6 +2293,61 @@
       if (!silent) {
         showToast('✅ 當日生理紀錄已儲存');
       }
+    }
+
+    function analyzeBowelUrine30Days() {
+      const todayStr = formatDateKey(new Date());
+      const cutoff30 = addDays(todayStr, -30);
+      const cutoff14 = addDays(todayStr, -14);
+      const entries30 = Object.entries(appState.logs)
+        .filter((e) => e.at(0) >= cutoff30 && e.at(1))
+        .sort((a, b) => a.at(0).localeCompare(b.at(0)));
+
+      let constipDays30 = 0;
+      let thinDays14 = 0;
+      let diarrheaDays30 = 0;
+      let darkUrineDays14 = 0;
+      let foamUrineDays14 = 0;
+      let utiDays30 = 0;
+      const redFlagTimeline = new Array();
+
+      entries30.forEach((entry) => {
+        const dStr = entry.at(0);
+        const lg = entry.at(1);
+        const syms = Array.isArray(lg.symptoms) ? lg.symptoms : new Array();
+        const sType = lg.stoolType || 'none';
+        const sCol = lg.stoolColor || 'none';
+        const uCol = lg.urineColor || 'none';
+
+        if (sType === 'no_bm' || sType === 'hard') constipDays30++;
+        if (dStr >= cutoff14 && sType === 'scanty_thin') thinDays14++;
+        if (sType === 'watery' || (sType === 'soft_loose' && syms.includes('單日排便≥3次'))) diarrheaDays30++;
+        if (dStr >= cutoff14 && uCol === 'dark_yellow') darkUrineDays14++;
+        if (dStr >= cutoff14 && syms.includes('泡泡尿久不散')) foamUrineDays14++;
+        if (syms.includes('解尿灼熱/刺痛') || syms.includes('頻尿(2小時內多次)') || uCol === 'pink_red') utiDays30++;
+
+        const dayFlags = new Array();
+        if (sCol === 'black') dayFlags.push('⚠️瀝青黑便');
+        if (sCol === 'red') dayFlags.push('⚠️鮮紅/暗紅血便');
+        if (sCol === 'pale') dayFlags.push('⚠️灰白/陶土色便');
+        if (uCol === 'amber_tea') dayFlags.push('⚠️深褐/茶色尿');
+        if (uCol === 'pink_red') dayFlags.push('⚠️粉紅/洗肉水血尿');
+        if (syms.includes('解尿灼熱/刺痛')) dayFlags.push('⚠️解尿灼熱/刺痛');
+        if (sType === 'watery') dayFlags.push('水狀腹瀉(7型)');
+        if (dayFlags.length > 0) {
+          redFlagTimeline.push(`• ${dStr}｜${dayFlags.join('、')}`);
+        }
+      });
+
+      const alerts = new Array();
+      if (constipDays30 >= 4) alerts.push(`近 30 天有 ${constipDays30} 天便秘／無排便紀錄，建議增加水溶性纖維與飲水量。`);
+      if (thinDays14 >= 3) alerts.push(`近 14 天出現 ${thinDays14} 次細碎便或鉛筆細便，若持續未改善可諮詢肝膽腸胃科。`);
+      if (diarrheaDays30 >= 3) alerts.push(`近 30 天有 ${diarrheaDays30} 天腹瀉紀錄，留意腸道敏感與電解質補充。`);
+      if (darkUrineDays14 >= 4) alerts.push(`近 14 天有 ${darkUrineDays14} 天白天尿色偏深黃，建議定時分段補充白開水。`);
+      if (foamUrineDays14 >= 3) alerts.push(`近 14 天有 ${foamUrineDays14} 天泡泡尿久不散，下次健檢可順便檢驗尿蛋白。`);
+      if (utiDays30 >= 1) alerts.push(`近 30 天出現下泌尿道刺激／血尿紀錄（共 ${utiDays30} 天），若反覆發作建議至泌尿科評估。`);
+
+      return { constipDays30, diarrheaDays30, utiDays30, alerts, redFlagTimeline };
     }
     function openStatsDrawer() {
       const cycles = extractCycleHistory();
@@ -2129,6 +2372,20 @@
       }
 
       renderMedicalCharts(cycles);
+
+      const buSummaryEl = document.getElementById('bowelUrineSummaryBox');
+      if (buSummaryEl) {
+        const buData = analyzeBowelUrine30Days();
+        const alertHtml = buData.alerts.length > 0
+          ? `<div style="margin-top:6px; padding:7px 9px; border-radius:8px; background:var(--period-pred-bg); color:var(--period-text);">🩺 <strong>獨立健康觀察</strong>：${buData.alerts.join(' ')}</div>`
+          : '';
+        buSummaryEl.innerHTML = `
+          <div>• <strong>便秘／無排便累計</strong>：近 30 天共 ${buData.constipDays30} 天</div>
+          <div>• <strong>腹瀉／水便累計</strong>：近 30 天共 ${buData.diarrheaDays30} 天</div>
+          <div>• <strong>下泌尿道不適／血尿</strong>：近 30 天共 ${buData.utiDays30} 天</div>
+          ${alertHtml}
+        `;
+      }
 
       const listEl = document.getElementById('cycleHistoryList');
       if (cycles.length === 0) {
@@ -2583,6 +2840,16 @@
         lines.push('（近 90 天無特別標記之異常出血、感染警訊或重度不適事件）');
       } else {
         timelineItems.forEach((item) => lines.push(item));
+      }
+
+      const bu30 = analyzeBowelUrine30Days();
+      lines.push('----------------------------------------');
+      lines.push('【三、近 30 天排便與排尿健康摘要（獨立評估）】');
+      lines.push(`• 便秘/無排便：${bu30.constipDays30} 天｜腹瀉：${bu30.diarrheaDays30} 天｜泌尿不適/血尿：${bu30.utiDays30} 天`);
+      if (bu30.redFlagTimeline.length > 0) {
+        bu30.redFlagTimeline.forEach((item) => lines.push(item));
+      } else {
+        lines.push('（近 30 天無黑便、血便、灰白便、茶色尿或血尿等紅旗紀錄）');
       }
 
       downloadFile(lines.join('\n'), `LunaCare_看診摘要_${formatDateKey(new Date())}.txt`, 'text/plain;charset=utf-8;');
@@ -3192,8 +3459,14 @@
         saveAll();
         renderAll();
       });
+      document.getElementById('toggleCalExpandBtn')?.addEventListener('click', () => {
+        isCalendarExpanded = !isCalendarExpanded;
+        renderAll();
+      });
+
       document.getElementById('tabPeriodBtn')?.addEventListener('click', () => switchLogTab('period'));
       document.getElementById('tabMucusBtn')?.addEventListener('click', () => switchLogTab('mucus'));
+      document.getElementById('tabBowelUrineBtn')?.addEventListener('click', () => switchLogTab('bowelUrine'));
 
       document.getElementById('clearLogBtn')?.addEventListener('click', () => {
         delete appState.logs[selectedDateStr];
@@ -3282,7 +3555,7 @@
         });
       });
 
-      ['flowChips', 'painChips', 'mucusChips'].forEach((cid) => {
+      ['flowChips', 'painChips', 'mucusChips', 'stoolTypeChips', 'stoolColorChips', 'urineColorChips'].forEach((cid) => {
         document.querySelectorAll(`#${cid} .chip`).forEach((btn) => {
           btn.addEventListener('click', () => {
             const isAlreadyActive = btn.classList.contains('active');
@@ -3296,7 +3569,7 @@
         });
       });
 
-      document.querySelectorAll('#symptomChips .chip, #flowDetailChips .chip').forEach((btn) => {
+      document.querySelectorAll('#symptomChips .chip, #flowDetailChips .chip, #bowelSymChips .chip, #urineSymChips .chip').forEach((btn) => {
         btn.addEventListener('click', () => {
           btn.classList.toggle('active');
           saveCurrentLog(true);
