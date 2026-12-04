@@ -1592,7 +1592,7 @@
               <option value="daily">每天一次</option>
               <option value="every_x">每隔 X 天</option>
               <option value="custom_dow">自訂每週幾</option>
-              <option value="prn">不固定／依醫囑隨選</option>
+              <option value="prn">依症狀用藥</option>
             </select>
           </div>
           <div id="everyXDaysBox" style="display:none; align-items:center; gap:6px; margin-bottom:6px; font-size:0.78rem;">
@@ -2516,7 +2516,7 @@
       const hasMedSchedule = appState.pcosMode === 'med' && Array.isArray(appState.medSchedules) && appState.medSchedules.length > 0;
       const messages = [baseTip, modeTipMap[mode] || modeTipMap.daily];
       if (hasMedSchedule) {
-        messages.push('💊 調理藥按鈕：綠底代表今日已服、粉框代表今日應服、灰底代表今日免服或休息期');
+        messages.push('💊 調理藥按鈕：綠底已服、粉框今日應服、灰底免服或休息期、白底依症狀用藥');
       }
 
       const stateKey = `${mode}|${hasMedSchedule ? '1' : '0'}`;
@@ -2748,7 +2748,7 @@
               cls += ' taken';
             } else if (!st.isInRestPhase && st.isScheduledDay) {
               cls += ' due';
-            } else {
+            } else if (med.freq !== 'prn') {
               cls += ' rest';
             }
             return `<button type="button" class="${cls}" data-medid="${med.id}">💊 ${med.name}</button>`;
@@ -5329,7 +5329,7 @@
               const dList = (m.daysOfWeek || new Array()).map((d) => dowNames.at(d)).join('');
               freqTxt = dList ? `每週${dList}` : '自訂星期';
             } else if (m.freq === 'prn') {
-              freqTxt = '不固定';
+              freqTxt = '依症狀用藥';
             }
 
             let cycTxt = '持續至回診';
