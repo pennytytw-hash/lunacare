@@ -815,6 +815,111 @@
       margin-right: 4px;
     }
 
+    .gauge-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--border-color);
+      margin: 10px 0 6px;
+      overflow: hidden;
+    }
+
+    .gauge-normal-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(58, 157, 143, 0.25);
+    }
+
+    .gauge-user-range {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      border-radius: 999px;
+      background: var(--primary);
+    }
+
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .hm-cell {
+      border-radius: 7px;
+      padding: 4px 2px;
+      text-align: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: var(--bg-card);
+      color: var(--text-sub);
+      border: 1px solid var(--border-color);
+    }
+
+    .hm-cell.hm-1 {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .hm-cell.hm-2 {
+      background: var(--period-bg);
+      color: var(--period-text);
+      border-color: var(--period-pred-border);
+    }
+
+    .hm-cell.hm-3 {
+      background: var(--period-text);
+      color: #FFF;
+      border-color: var(--period-text);
+    }
+
+    .droplet-strip {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .drop-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 4px 2px;
+      text-align: center;
+      font-size: 0.66rem;
+      color: var(--text-sub);
+    }
+
+    .drop-item.is-warn {
+      background: var(--period-pred-bg);
+      border-color: var(--period-pred-border);
+      color: var(--period-text);
+      font-weight: 700;
+    }
+
+    .doc-modal-card {
+      background: var(--bg-card);
+      width: 92%;
+      max-width: 460px;
+      max-height: 84dvh;
+      border-radius: 20px;
+      padding: 18px;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      margin: auto;
+    }
+
+    .doc-section {
+      background: var(--bg-soft);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 0.86rem;
+      line-height: 1.55;
+    }
+
     .version-footer {
       font-size: 0.78rem;
       color: var(--text-sub);
@@ -979,6 +1084,7 @@
             <div>• <strong>量少</strong>：需要使用衛生棉，單日總量約 <strong>半片～2 片</strong>日用衛生棉。</div>
             <div>• <strong>量中</strong>：約 3～4 小時需更換一次濕潤的日用衛生棉（單日約 3～4 片）。</div>
             <div>• <strong>量多</strong>：約 1～2 小時即需更換夜用或加長型衛生棉（若連續多日每小時浸透或伴隨大血塊，建議就醫評估）。</div>
+            <div>• <strong>顏色分辨</strong>：<strong>咖啡色/暗紅</strong>指排出時即呈深褐或暗酒紅（氧化陳舊血，非經期出現建議勾選）；若衛生棉僅外圈放久變深、中心剛滲出仍為鮮紅則屬正常新鮮出血。</div>
           </div>
           <div style="margin-top: 10px;">
             <button type="button" class="chip" id="periodEndToggleChip" style="width: 100%; padding: 9px 12px; border-radius: 12px;">🏁 標記為本次經期結束日（最後一天）</button>
@@ -1107,65 +1213,123 @@
   <div class="drawer-backdrop" id="statsDrawer">
     <div class="drawer-panel">
       <div class="drawer-top drawer-top-sticky">
-        <div class="drawer-title">📊 生理週期分析與歷史</div>
-        <button class="close-btn" data-close="statsDrawer">✕</button>
-      </div>
-
-      <div class="stat-grid" style="margin-bottom: 8px;">
-        <div class="stat-box">
-          <div class="stat-val" id="statAvgCycle">28 天</div>
-          <div class="stat-lbl">平均週期長度</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-val" id="statAvgPeriod">5 天</div>
-          <div class="stat-lbl">平均經期天數</div>
+        <div class="drawer-title">📊 健康儀表板與臨床分析</div>
+        <div class="drawer-top-actions">
+          <button type="button" class="quick-tool-btn active-flow" id="openDoctorCardBtn" title="一頁式大字體診間簡報">👨‍⚕️ 看診簡報</button>
+          <button class="close-btn" data-close="statsDrawer">✕</button>
         </div>
       </div>
-      <div id="cycleStabilityBar" style="font-size:0.78rem; color:var(--text-sub); background:var(--bg-soft); border-radius:10px; padding:7px 12px; margin-bottom:12px; text-align:center;">近半年週期範圍：尚無足夠資料</div>
 
-      <div id="healthAlertBox" class="care-tips" style="display:none;"></div>
+      <div class="drawer-tabs">
+        <button type="button" class="drawer-tab-btn active" id="statTabTrendBtn" data-stattab="trend">📈 週期趨勢</button>
+        <button type="button" class="drawer-tab-btn" id="statTabBuBtn" data-stattab="bu">🍃 腸胃水分</button>
+        <button type="button" class="drawer-tab-btn" id="statTabClinicalBtn" data-stattab="clinical">🩺 臨床洞察</button>
+      </div>
 
-      <div class="chart-card">
-        <div class="chart-title">
-          <span>📈 週期與經期天數趨勢</span>
-          <span class="chart-legend">
-            <span><i class="dist-dot" style="background:#9E7B8F;"></i>週期</span>
-            <span><i class="dist-dot" style="background:#3A9D8F;"></i>經期</span>
-          </span>
+      <div id="statPaneTrend">
+        <div class="stat-grid" style="margin-bottom: 8px;">
+          <div class="stat-box">
+            <div class="stat-val" id="statAvgCycle">28 天</div>
+            <div class="stat-lbl">平均週期長度</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="statAvgPeriod">5 天</div>
+            <div class="stat-lbl">平均經期天數</div>
+          </div>
         </div>
-        <div id="trendChartContainer" style="width:100%; overflow-x:auto;"></div>
-      </div>
 
-      <div class="chart-card">
-        <div class="chart-title"><span>🩺 婦科臨床指標評估（近 6 次週期）</span></div>
-        <div id="clinicalSummaryBox" style="font-size:0.78rem; color:var(--text-sub); line-height:1.55;"></div>
-      </div>
-
-      <div class="chart-card">
-        <div class="chart-title">
-          <span>📊 經期 D1～D7 典型血量與痛經型態</span>
-          <span class="chart-legend">
-            <span><i class="dist-dot" style="background:#C96A7D;"></i>血量</span>
-            <span><i class="dist-dot" style="background:#E09F3E;"></i>痛經</span>
-          </span>
+        <div class="chart-card">
+          <div class="chart-title">
+            <span>📏 近半年週期規律度光譜</span>
+            <span style="font-size:0.7rem; color:var(--text-sub);">綠區：21～35天</span>
+          </div>
+          <div id="cycleStabilityBar" style="font-size:0.78rem; color:var(--text-main); font-weight:600;">累積 2 次以上完整週期即可顯示</div>
+          <div class="gauge-track">
+            <div class="gauge-normal-zone" style="left: 15%; width: 46.6%;"></div>
+            <div class="gauge-user-range" id="cycleGaugeBar" style="left: 0%; width: 0%;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.68rem; color:var(--text-sub);">
+            <span>15天</span><span>21天</span><span>28天</span><span>35天</span><span>45天</span>
+          </div>
         </div>
-        <div id="dailyPatternChart" style="width:100%;"></div>
+
+        <div class="chart-card">
+          <div class="chart-title">
+            <span>📈 週期與經期天數趨勢</span>
+            <span class="chart-legend">
+              <span><i class="dist-dot" style="background:#9E7B8F;"></i>週期</span>
+              <span><i class="dist-dot" style="background:#3A9D8F;"></i>經期</span>
+            </span>
+          </div>
+          <div id="trendChartContainer" style="width:100%; overflow-x:auto;"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title">
+            <span>📊 經期 D1～D7 典型血量與痛經型態</span>
+            <span class="chart-legend">
+              <span><i class="dist-dot" style="background:#C96A7D;"></i>血量</span>
+              <span><i class="dist-dot" style="background:#E09F3E;"></i>痛經</span>
+            </span>
+          </div>
+          <div id="dailyPatternChart" style="width:100%;"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">📅 歷次經期紀錄摘要</label>
+          <div id="cycleHistoryList" style="font-size: 0.84rem; color: var(--text-sub); max-height: 220px; overflow-y: auto;"></div>
+        </div>
       </div>
 
-      <div class="chart-card">
-        <div class="chart-title"><span>🚽 腸胃與泌尿健康觀察（近 30 天獨立評估）</span></div>
-        <div id="bowelUrineSummaryBox" style="font-size:0.78rem; color:var(--text-sub); line-height:1.55;"></div>
+      <div id="statPaneBu" style="display: none;">
+        <div class="chart-card">
+          <div class="chart-title"><span>🍩 近 30 天排便型態比例環形圖</span></div>
+          <div id="bowelDonutBox" style="display:flex; align-items:center; gap:14px;"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title"><span>💧 近 14 天飲水與泌尿節奏條</span></div>
+          <div id="urineDropletBox"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title"><span>📋 腸胃與泌尿健康觀察（近 30 天獨立評估）</span></div>
+          <div id="bowelUrineSummaryBox" style="font-size:0.78rem; color:var(--text-sub); line-height:1.55;"></div>
+        </div>
       </div>
 
-      <div class="btn-grid-2" style="margin-bottom: 14px;">
-        <button class="secondary-btn" id="exportCsvBtn">📊 匯出歷史 (.csv)</button>
-        <button class="secondary-btn" id="exportTxtBtn">📄 看診摘要 (.txt)</button>
-      </div>
+      <div id="statPaneClinical" style="display: none;">
+        <div id="healthAlertBox" class="care-tips" style="display:none;"></div>
 
-      <div class="form-group">
-        <label class="form-label">📅 歷次經期紀錄摘要</label>
-        <div id="cycleHistoryList" style="font-size: 0.84rem; color: var(--text-sub); max-height: 220px; overflow-y: auto;"></div>
+        <div class="chart-card">
+          <div class="chart-title">
+            <span>🗓️ D1～D28 週期症狀熱區圖（近 6 次疊加）</span>
+            <span style="font-size:0.68rem; color:var(--text-sub);">色深＝高頻不適</span>
+          </div>
+          <div id="cycleHeatmapBox"></div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-title"><span>🩺 婦科與跨系統臨床指標評估</span></div>
+          <div id="clinicalSummaryBox" style="font-size:0.78rem; color:var(--text-sub); line-height:1.55;"></div>
+        </div>
+
+        <div class="btn-grid-2" style="margin-bottom: 6px;">
+          <button class="secondary-btn" id="exportCsvBtn">📊 匯出歷史 (.csv)</button>
+          <button class="secondary-btn" id="exportTxtBtn">📄 看診摘要 (.txt)</button>
+        </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 一頁式診間簡報卡彈出視窗 -->
+  <div class="drawer-backdrop" id="doctorCardModal" style="align-items: center; z-index: 120;">
+    <div class="doc-modal-card">
+      <div class="drawer-top" style="margin-bottom: 10px;">
+        <div class="drawer-title">👨‍⚕️ 門診快速簡報卡</div>
+        <button class="close-btn" data-close="doctorCardModal">✕</button>
+      </div>
+      <div id="doctorCardBody"></div>
     </div>
   </div>
   <!-- 設定與資料管理抽屜 -->
@@ -1209,12 +1373,12 @@
       <div class="form-group">
         <label class="form-label">🚀 版本檢查與快取維護</label>
         <button class="primary-btn" id="forceUpdateBtn">🔄 強制檢查更新(清除快取重載)</button>
-        <div class="version-footer" id="versionStatusText">版本:v1.6 | 已用 0.0 KB (0.0%)</div>
+        <div class="version-footer" id="versionStatusText">版本:v1.7 | 已用 0.0 KB (0.0%)</div>
       </div>
     </div>
   </div>
   <script>
-    const APP_VERSION = 'v1.6';
+    const APP_VERSION = 'v1.7';
     const CURRENT_SCHEMA_VERSION = 2;
     const STORAGE_KEYS = {
       DATA: 'lunacare_data',
@@ -2552,7 +2716,71 @@
         redFlagTimeline
       };
     }
+    function openDoctorCardModal() {
+      const bodyEl = document.getElementById('doctorCardBody');
+      if (!bodyEl) return;
+
+      const cycles = extractCycleHistory();
+      const { avgCycle, avgPeriod } = getCycleMetrics(cycles);
+      const lastCycle = cycles.length > 0 ? cycles.at(-1) : null;
+      const lmpText = lastCycle ? `${lastCycle.start}（${lastCycle.explicitEnd ? `至 ${lastCycle.end}，共 ${lastCycle.periodLength} 天` : '進行中/尚未按結束'}）` : '尚無經期紀錄';
+
+      const lens6 = cycles.slice(-6).map((c) => c.cycleLength).filter((v) => v && v >= 15 && v <= 65);
+      const rangeText = lens6.length >= 2 ? `${Math.min(...lens6)}～${Math.max(...lens6)} 天` : '資料不足';
+
+      const clinical = analyzeClinicalDetails(cycles);
+      const bu30 = analyzeBowelUrine30Days();
+
+      const gynFlags = new Array();
+      if (clinical.pureSpotEpisodes?.length) gynFlags.push(`純點滴預期經期 ${clinical.pureSpotEpisodes.length} 次`);
+      if (clinical.imbEvents?.length) gynFlags.push(`近90天非經期點滴 ${clinical.imbEvents.length} 天`);
+      if (clinical.abnormalMucusEvents?.length) gynFlags.push(`分泌物異常警訊 ${clinical.abnormalMucusEvents.length} 次`);
+      if (clinical.factorEvents?.length) {
+        const recentTags = [...new Set(clinical.factorEvents.flatMap((x) => x.tags))].join('、');
+        gynFlags.push(`近期用藥/干擾：${recentTags}`);
+      }
+
+      bodyEl.innerHTML = `
+        <div class="doc-section">
+          <div style="font-weight:700; color:var(--primary); margin-bottom:4px;">🩸 婦科核心基準</div>
+          <div>• <strong>末次月經首日 (LMP)</strong>：${lmpText}</div>
+          <div>• <strong>平均週期 / 經期</strong>：${avgCycle} 天 / ${avgPeriod} 天（近半年範圍：${rangeText}）</div>
+          <div>• <strong>推估黃體期</strong>：${clinical.avgLuteal !== null ? `約 ${clinical.avgLuteal} 天` : '尚無足夠蛋清分泌物推算'}</div>
+        </div>
+        <div class="doc-section">
+          <div style="font-weight:700; color:var(--period-text); margin-bottom:4px;">⚠️ 近 90 天婦科觀察重點</div>
+          <div>${gynFlags.length > 0 ? gynFlags.map((f) => `• ${f}`).join('<br>') : '• 無特別標記之異常出血或感染警訊'}</div>
+        </div>
+        <div class="doc-section" style="margin-bottom:0;">
+          <div style="font-weight:700; color:var(--ovulation-text); margin-bottom:4px;">🍃 近 30 天腸胃與泌尿摘要</div>
+          <div>• 無排便/硬便 ${bu30.constipDays30} 天（最長連續無便 ${bu30.maxConsecNoBm} 天）｜腹瀉 ${bu30.diarrheaDays30} 天</div>
+          <div>• 泌尿不適/血尿 ${bu30.utiDays30} 天｜近14天夜尿 ${bu30.nocturiaDays14} 天、泡泡尿 ${bu30.foamUrineDays14} 天</div>
+          ${bu30.redFlagTimeline.length > 0 ? `<div style="margin-top:4px; color:var(--period-text);">${bu30.redFlagTimeline.slice(-3).join('<br>')}</div>` : ''}
+        </div>
+      `;
+
+      setDrawerOpen('doctorCardModal', true);
+    }
+
+    function switchStatTab(tabName) {
+      const map = {
+        trend: ['statTabTrendBtn', 'statPaneTrend'],
+        bu: ['statTabBuBtn', 'statPaneBu'],
+        clinical: ['statTabClinicalBtn', 'statPaneClinical']
+      };
+      Object.entries(map).forEach((entry) => {
+        const key = entry.at(0);
+        const ids = entry.at(1);
+        const btn = document.getElementById(ids.at(0));
+        const pane = document.getElementById(ids.at(1));
+        const active = key === tabName;
+        if (btn) btn.classList.toggle('active', active);
+        if (pane) pane.style.display = active ? 'block' : 'none';
+      });
+    }
+
     function openStatsDrawer() {
+      switchStatTab('trend');
       const cycles = extractCycleHistory();
       const { avgCycle, avgPeriod } = getCycleMetrics(cycles);
 
@@ -2560,6 +2788,7 @@
       document.getElementById('statAvgPeriod').textContent = `${avgPeriod} 天`;
 
       const stabilityEl = document.getElementById('cycleStabilityBar');
+      const gaugeEl = document.getElementById('cycleGaugeBar');
       if (stabilityEl) {
         const lens6 = cycles.slice(-6).map((c) => c.cycleLength).filter((v) => v && v >= 15 && v <= 65);
         if (lens6.length >= 2) {
@@ -2567,9 +2796,21 @@
           const maxL = Math.max(...lens6);
           const diffL = maxL - minL;
           const statusLbl = diffL <= 7 ? '規律穩定' : (diffL <= 12 ? '略為波動' : '波動較大');
-          stabilityEl.textContent = `近半年週期範圍：${minL}～${maxL} 天（落差 ${diffL} 天｜${statusLbl}）`;
+          stabilityEl.textContent = `範圍：${minL}～${maxL} 天（落差 ${diffL} 天｜${statusLbl}）`;
+          if (gaugeEl) {
+            const clampMin = Math.max(15, Math.min(45, minL));
+            const clampMax = Math.max(15, Math.min(45, maxL));
+            const leftPct = ((clampMin - 15) / 30) * 100;
+            const widthPct = Math.max(6, ((clampMax - clampMin) / 30) * 100);
+            gaugeEl.style.left = `${leftPct.toFixed(1)}%`;
+            gaugeEl.style.width = `${widthPct.toFixed(1)}%`;
+          }
         } else {
-          stabilityEl.textContent = '近半年週期範圍：累積 2 次以上完整週期即可顯示波動分析';
+          stabilityEl.textContent = '累積 2 次以上完整週期即可顯示波動光譜';
+          if (gaugeEl) {
+            gaugeEl.style.left = '0%';
+            gaugeEl.style.width = '0%';
+          }
         }
       }
 
@@ -2590,9 +2831,11 @@
 
       renderMedicalCharts(cycles);
 
+      const buData = analyzeBowelUrine30Days();
+      renderBowelDonutAndDroplets(buData);
+
       const buSummaryEl = document.getElementById('bowelUrineSummaryBox');
       if (buSummaryEl) {
-        const buData = analyzeBowelUrine30Days();
         const bowelSegs = [
           { label: '無排便/硬便', count: buData.constipDays30, color: '#9E7B8F' },
           { label: '細碎/細條', count: buData.thinDays30, color: '#6D8EA0' },
@@ -2632,7 +2875,108 @@
           </div>`;
         }).join('');
       }
+      renderCycleHeatmap(cycles);
       setDrawerOpen('statsDrawer', true);
+    }
+
+    function renderBowelDonutAndDroplets(buData) {
+      const donutBox = document.getElementById('bowelDonutBox');
+      if (donutBox) {
+        const constip = buData.constipDays30;
+        const thin = buData.thinDays30;
+        const loose = buData.softLooseDays30 + buData.diarrheaDays30;
+        const normalDays = Math.max(0, 30 - Math.min(30, constip + thin + loose));
+        const segs = [
+          { label: '順暢免記', val: normalDays, color: '#3A9D8F' },
+          { label: '無便/硬便', val: constip, color: '#9E7B8F' },
+          { label: '細碎/細條', val: thin, color: '#6D8EA0' },
+          { label: '軟糊/腹瀉', val: loose, color: '#E09F3E' }
+        ];
+        const r = 28;
+        const c = 2 * Math.PI * r;
+        let offset = 0;
+        const arcsHtml = segs.map((s) => {
+          if (s.val <= 0) return '';
+          const len = (s.val / 30) * c;
+          const segSvg = `<circle cx="36" cy="36" r="${r}" fill="none" stroke="${s.color}" stroke-width="11" stroke-dasharray="${len.toFixed(1)} ${c.toFixed(1)}" stroke-dashoffset="${(-offset).toFixed(1)}" />`;
+          offset += len;
+          return segSvg;
+        }).join('');
+        const smoothPct = Math.round((normalDays / 30) * 100);
+        donutBox.innerHTML = `
+          <svg width="72" height="72" viewBox="0 0 72 72" style="transform:rotate(-90deg); flex-shrink:0;">
+            ${arcsHtml}
+          </svg>
+          <div style="font-size:0.76rem; color:var(--text-sub); line-height:1.55;">
+            <div style="font-size:0.86rem; font-weight:700; color:var(--text-main); margin-bottom:2px;">近 30 天順暢度：${smoothPct}%</div>
+            ${segs.map((s) => `<span style="display:inline-block; margin-right:8px;"><i class="dist-dot" style="background:${s.color};"></i>${s.label} ${s.val}天</span>`).join('')}
+          </div>
+        `;
+      }
+
+      const dropBox = document.getElementById('urineDropletBox');
+      if (dropBox) {
+        const todayStr = formatDateKey(new Date());
+        const cells = new Array();
+        for (let i = 13; i >= 0; i--) {
+          const ds = addDays(todayStr, -i);
+          const lg = appState.logs[ds];
+          const syms = Array.isArray(lg?.symptoms) ? lg.symptoms : new Array();
+          const hasAlert = ['amber_tea', 'pink_red'].includes(lg?.urineColor) || syms.includes('解尿灼熱') || syms.includes('頻尿');
+          const isDark = lg?.urineColor === 'dark_yellow';
+          const icon = hasAlert ? '🚨' : (isDark ? '🟡' : '💧');
+          const dLabel = ds.slice(8, 10);
+          cells.push(`<div class="drop-item ${hasAlert ? 'is-warn' : ''}"><div>${icon}</div><div>${dLabel}日</div></div>`);
+        }
+        dropBox.innerHTML = `
+          <div class="droplet-strip">${cells.join('')}</div>
+          <div style="font-size:0.7rem; color:var(--text-sub); margin-top:6px;">💧 正常清澈　🟡 深黃缺水　🚨 泌尿警訊/茶血尿（由左至右為近 14 日）</div>
+        `;
+      }
+    }
+
+    function renderCycleHeatmap(cycles) {
+      const box = document.getElementById('cycleHeatmapBox');
+      if (!box) return;
+      const recentSix = cycles.slice(-6);
+      if (recentSix.length === 0) {
+        box.innerHTML = '<div style="font-size:0.76rem; color:var(--text-sub); padding:6px 0;">尚無足夠週期紀錄建立 D1～D28 熱區圖</div>';
+        return;
+      }
+
+      const dayCounts = new Array(28).fill(0);
+      const dayTopSyms = Array.from({ length: 28 }, () => new Array());
+
+      recentSix.forEach((c) => {
+        const maxSpan = Math.min(28, c.cycleLength || 28);
+        for (let d = 0; d < maxSpan; d++) {
+          const ds = addDays(c.start, d);
+          const lg = appState.logs[ds];
+          if (!lg) continue;
+          const syms = Array.isArray(lg.symptoms) ? lg.symptoms : new Array();
+          const hasDiscomfort = Number(lg.pain || 0) >= 2
+            || (lg.stoolType && lg.stoolType !== 'none')
+            || syms.length > 0;
+          if (hasDiscomfort) {
+            dayCounts[d]++;
+            if (Number(lg.pain || 0) >= 2) dayTopSyms[d].push('痛經');
+            if (lg.stoolType === 'no_bm' || lg.stoolType === 'hard') dayTopSyms[d].push('便秘');
+            if (lg.stoolType === 'soft_loose' || lg.stoolType === 'watery') dayTopSyms[d].push('腹瀉');
+            syms.slice(0, 2).forEach((s) => dayTopSyms[d].push(s));
+          }
+        }
+      });
+
+      const gridHtml = dayCounts.map((cnt, idx) => {
+        const cls = cnt >= 3 ? 'hm-3' : (cnt === 2 ? 'hm-2' : (cnt === 1 ? 'hm-1' : ''));
+        const uniq = [...new Set(dayTopSyms.at(idx))].slice(0, 2).join('/');
+        return `<div class="hm-cell ${cls}" title="週期第 ${idx + 1} 天：${uniq || '無明顯不適'}">D${idx + 1}</div>`;
+      }).join('');
+
+      box.innerHTML = `
+        <div class="heatmap-grid">${gridHtml}</div>
+        <div style="font-size:0.71rem; color:var(--text-sub); margin-top:6px;">對齊每次經期首日（D1）疊加近 ${recentSix.length} 次週期，色塊越深代表該週期日越常出現痛經、腸胃或身體不適。</div>
+      `;
     }
 
     function renderMedicalCharts(cycles) {
@@ -3797,6 +4141,13 @@
       document.getElementById('openStatsBtn')?.addEventListener('click', (e) => {
         e.stopPropagation();
         openStatsDrawer();
+      });
+      document.getElementById('statTabTrendBtn')?.addEventListener('click', () => switchStatTab('trend'));
+      document.getElementById('statTabBuBtn')?.addEventListener('click', () => switchStatTab('bu'));
+      document.getElementById('statTabClinicalBtn')?.addEventListener('click', () => switchStatTab('clinical'));
+      document.getElementById('openDoctorCardBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openDoctorCardModal();
       });
       document.getElementById('exportCsvBtn')?.addEventListener('click', exportCyclesCsv);
       document.getElementById('exportTxtBtn')?.addEventListener('click', exportCyclesTxt);
