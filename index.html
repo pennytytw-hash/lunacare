@@ -876,13 +876,10 @@
 
     <section class="calendar-card">
       <div class="cal-header">
-        <div style="display:flex; align-items:center; gap:7px; min-width:0;">
-          <div class="cal-month-title" id="calMonthTitle">2026年 12月</div>
-          <button type="button" class="cal-expand-btn" id="toggleCalExpandBtn">展開全月 ▾</button>
-        </div>
+        <div class="cal-month-title" id="calMonthTitle">2026年 12月</div>
         <div class="cal-nav-group">
           <button class="icon-btn" id="prevMonthBtn">◀</button>
-          <button class="icon-btn" id="todayBtn">今天</button>
+          <button class="icon-btn" id="todayBtn" title="點選可切換「本週＋下週」雙週視圖與全月視圖">雙週・展開全月 ▾</button>
           <button class="icon-btn" id="nextMonthBtn">▶</button>
         </div>
       </div>
@@ -936,7 +933,7 @@
       <div class="drawer-tabs">
         <button type="button" class="drawer-tab-btn active" id="tabPeriodBtn" data-tab="period">🩸 經期痛經</button>
         <button type="button" class="drawer-tab-btn" id="tabMucusBtn" data-tab="mucus">💧 分泌物</button>
-        <button type="button" class="drawer-tab-btn" id="tabBowelUrineBtn" data-tab="bowelUrine">🚽 排便排尿</button>
+        <button type="button" class="drawer-tab-btn" id="tabBowelUrineBtn" data-tab="bowelUrine">🍃 腸胃泌尿</button>
       </div>
 
       <div id="logTabPeriodPane">
@@ -1042,7 +1039,7 @@
         </div>
       </div>
 
-      <div class="form-group">
+      <div class="form-group" id="sharedSymptomsGroup">
         <label class="form-label">🩺 身體症狀、用藥與生活干擾因子（可複選）</label>
         <div class="chip-group" id="symptomChips">
           <button type="button" class="chip" data-sym="血塊">血塊</button>
@@ -1058,7 +1055,7 @@
           <button type="button" class="chip" data-sym="事後避孕藥">💊 事後避孕藥</button>
           <button type="button" class="chip" data-sym="事前/調經藥">💊 事前/調經藥</button>
           <button type="button" class="chip" data-sym="熬夜/時差/高壓">🌙 熬夜/時差/高壓</button>
-          <button type="button" class="chip" data-sym="骨盆/排便痛">骨盆/排便痛</button>
+          <button type="button" class="chip" data-sym="骨盆痛">骨盆痛</button>
           <button type="button" class="chip" data-sym="生病/發燒">🤒 生病/發燒</button>
           <button type="button" class="chip intimacy-item" data-sym="親密行為(無防護)">❤️ 親密行為(無防護)</button>
           <button type="button" class="chip intimacy-item" data-sym="親密行為(有防護)">🛡️ 親密行為(有防護)</button>
@@ -1604,7 +1601,7 @@
           let hasPain = false;
           grp.forEach((ds) => {
             const lg = appState.logs[ds];
-            if (Number(lg?.pain || 0) >= 2 || (Array.isArray(lg?.symptoms) && lg.symptoms.includes('骨盆/排便痛'))) {
+            if (Number(lg?.pain || 0) >= 2 || (Array.isArray(lg?.symptoms) && lg.symptoms.includes('骨盆痛'))) {
               hasPain = true;
             }
           });
@@ -1946,11 +1943,6 @@
         isCalendarExpanded = true;
       }
 
-      const expandBtn = document.getElementById('toggleCalExpandBtn');
-      if (expandBtn) {
-        expandBtn.textContent = isCalendarExpanded ? '收合雙週 ▴' : '展開全月 ▾';
-      }
-
       const grid = document.getElementById('daysGrid');
       grid.innerHTML = '';
       const frag = document.createDocumentFragment();
@@ -1997,10 +1989,16 @@
       if (!todayBtn) return;
       const now = new Date();
       const todayStr = formatDateKey(now);
-      const isAlreadyToday = currentViewDate.getFullYear() === now.getFullYear()
-        && currentViewDate.getMonth() === now.getMonth()
-        && selectedDateStr === todayStr;
-      todayBtn.classList.toggle('is-current-today', isAlreadyToday);
+      const isViewingCurrentMonth = currentViewDate.getFullYear() === now.getFullYear()
+        && currentViewDate.getMonth() === now.getMonth();
+      todayBtn.classList.remove('is-current-today');
+      if (!isViewingCurrentMonth) {
+        todayBtn.textContent = '回今天';
+      } else if (selectedDateStr !== todayStr) {
+        todayBtn.textContent = isCalendarExpanded ? '回今天・全月' : '回今天・雙週';
+      } else {
+        todayBtn.textContent = isCalendarExpanded ? '收合雙週 ▴' : '展開全月 ▾';
+      }
     }
     function renderSelectedDetail(phaseMap) {
       document.getElementById('selectedDateTitle').textContent = selectedDateStr;
@@ -2209,6 +2207,10 @@
         if (btn) btn.classList.toggle('active', active);
         if (pane) pane.style.display = active ? 'block' : 'none';
       });
+      const sharedSymEl = document.getElementById('sharedSymptomsGroup');
+      if (sharedSymEl) {
+        sharedSymEl.style.display = tabName === 'bowelUrine' ? 'none' : 'block';
+      }
     }
 
     function openLogDrawer() {
@@ -2303,12 +2305,19 @@
         .filter((e) => e.at(0) >= cutoff30 && e.at(1))
         .sort((a, b) => a.at(0).localeCompare(b.at(0)));
 
-      let constipDays30 = 0;
+      let noBmDays30 = 0;
+      let hardDays30 = 0;
+      let thinDays30 = 0;
       let thinDays14 = 0;
+      let softLooseDays30 = 0;
       let diarrheaDays30 = 0;
       let darkUrineDays14 = 0;
+      let nocturiaDays14 = 0;
       let foamUrineDays14 = 0;
       let utiDays30 = 0;
+      let maxConsecNoBm = 0;
+      let curNoBmStreak = 0;
+      let prevNoBmDate = '';
       const redFlagTimeline = new Array();
 
       entries30.forEach((entry) => {
@@ -2319,12 +2328,36 @@
         const sCol = lg.stoolColor || 'none';
         const uCol = lg.urineColor || 'none';
 
-        if (sType === 'no_bm' || sType === 'hard') constipDays30++;
-        if (dStr >= cutoff14 && sType === 'scanty_thin') thinDays14++;
-        if (sType === 'watery' || (sType === 'soft_loose' && syms.includes('單日排便≥3次'))) diarrheaDays30++;
+        if (sType === 'no_bm') {
+          noBmDays30++;
+          if (prevNoBmDate && diffDays(prevNoBmDate, dStr) === 1) {
+            curNoBmStreak++;
+          } else {
+            curNoBmStreak = 1;
+          }
+          if (curNoBmStreak > maxConsecNoBm) maxConsecNoBm = curNoBmStreak;
+          prevNoBmDate = dStr;
+        } else if (sType !== 'none') {
+          curNoBmStreak = 0;
+          prevNoBmDate = '';
+        }
+
+        if (sType === 'hard') hardDays30++;
+        if (sType === 'scanty_thin') {
+          thinDays30++;
+          if (dStr >= cutoff14) thinDays14++;
+        }
+        if (sType === 'soft_loose') softLooseDays30++;
+        if (sType === 'watery' || (sType === 'soft_loose' && syms.includes('單日排便≥3次'))) {
+          diarrheaDays30++;
+        }
+
         if (dStr >= cutoff14 && uCol === 'dark_yellow') darkUrineDays14++;
+        if (dStr >= cutoff14 && syms.includes('夜尿(睡醒排尿≥2次)')) nocturiaDays14++;
         if (dStr >= cutoff14 && syms.includes('泡泡尿久不散')) foamUrineDays14++;
-        if (syms.includes('解尿灼熱/刺痛') || syms.includes('頻尿(2小時內多次)') || uCol === 'pink_red') utiDays30++;
+        if (syms.includes('解尿灼熱/刺痛') || syms.includes('頻尿(2小時內多次)') || uCol === 'pink_red') {
+          utiDays30++;
+        }
 
         const dayFlags = new Array();
         if (sCol === 'black') dayFlags.push('⚠️瀝青黑便');
@@ -2339,15 +2372,47 @@
         }
       });
 
+      const constipDays30 = noBmDays30 + hardDays30;
       const alerts = new Array();
-      if (constipDays30 >= 4) alerts.push(`近 30 天有 ${constipDays30} 天便秘／無排便紀錄，建議增加水溶性纖維與飲水量。`);
-      if (thinDays14 >= 3) alerts.push(`近 14 天出現 ${thinDays14} 次細碎便或鉛筆細便，若持續未改善可諮詢肝膽腸胃科。`);
-      if (diarrheaDays30 >= 3) alerts.push(`近 30 天有 ${diarrheaDays30} 天腹瀉紀錄，留意腸道敏感與電解質補充。`);
-      if (darkUrineDays14 >= 4) alerts.push(`近 14 天有 ${darkUrineDays14} 天白天尿色偏深黃，建議定時分段補充白開水。`);
-      if (foamUrineDays14 >= 3) alerts.push(`近 14 天有 ${foamUrineDays14} 天泡泡尿久不散，下次健檢可順便檢驗尿蛋白。`);
-      if (utiDays30 >= 1) alerts.push(`近 30 天出現下泌尿道刺激／血尿紀錄（共 ${utiDays30} 天），若反覆發作建議至泌尿科評估。`);
+      if (maxConsecNoBm >= 3) {
+        alerts.push(`近期曾連續 ${maxConsecNoBm} 天未排便，建議早晨補溫水並增加水溶性纖維與步數。`);
+      } else if (constipDays30 >= 4) {
+        alerts.push(`近 30 天有 ${constipDays30} 天無排便或顆粒硬便，留意水分與膳食纖維攝取。`);
+      }
+      if (thinDays14 >= 3) {
+        alerts.push(`近 14 天出現 ${thinDays14} 次細碎便或鉛筆細便，若持續未改善建議至肝膽腸胃科評估。`);
+      }
+      if (diarrheaDays30 >= 3) {
+        alerts.push(`近 30 天有 ${diarrheaDays30} 天腹瀉紀錄，留意腸道敏感與電解質補充。`);
+      }
+      if (darkUrineDays14 >= 4) {
+        alerts.push(`近 14 天有 ${darkUrineDays14} 天白天尿色偏深黃，建議定時分段補充白開水。`);
+      }
+      if (nocturiaDays14 >= 4) {
+        alerts.push(`近 14 天有 ${nocturiaDays14} 天夜尿 ≥ 2 次，睡前 2 小時可減少飲水與利尿飲品。`);
+      }
+      if (foamUrineDays14 >= 3) {
+        alerts.push(`近 14 天有 ${foamUrineDays14} 天泡泡尿久不散，下次健檢可順便檢驗尿常規（尿蛋白）。`);
+      }
+      if (utiDays30 >= 1) {
+        alerts.push(`近 30 天出現下泌尿道刺激／血尿紀錄（共 ${utiDays30} 天），若反覆發作建議至泌尿科評估。`);
+      }
 
-      return { constipDays30, diarrheaDays30, utiDays30, alerts, redFlagTimeline };
+      return {
+        noBmDays30,
+        hardDays30,
+        constipDays30,
+        thinDays30,
+        softLooseDays30,
+        diarrheaDays30,
+        darkUrineDays14,
+        nocturiaDays14,
+        foamUrineDays14,
+        utiDays30,
+        maxConsecNoBm,
+        alerts,
+        redFlagTimeline
+      };
     }
     function openStatsDrawer() {
       const cycles = extractCycleHistory();
@@ -2376,13 +2441,27 @@
       const buSummaryEl = document.getElementById('bowelUrineSummaryBox');
       if (buSummaryEl) {
         const buData = analyzeBowelUrine30Days();
+        const bowelSegs = [
+          { label: '無排便/硬便', count: buData.constipDays30, color: '#9E7B8F' },
+          { label: '細碎/細條', count: buData.thinDays30, color: '#6D8EA0' },
+          { label: '軟糊/腹瀉', count: buData.softLooseDays30 + buData.diarrheaDays30, color: '#E09F3E' }
+        ];
+        const bowelTotal = bowelSegs.reduce((s, it) => s + it.count, 0);
+        const distHtml = bowelTotal > 0
+          ? `<div style="margin:6px 0 8px;">
+              <div class="dist-bar-wrap">${bowelSegs.map((it) => it.count > 0 ? `<div class="dist-seg" style="width:${((it.count / bowelTotal) * 100).toFixed(1)}%; background:${it.color};"></div>` : '').join('')}</div>
+              <div class="dist-labels">${bowelSegs.map((it) => `<span><i class="dist-dot" style="background:${it.color};"></i>${it.label} ${it.count}天</span>`).join('')}</div>
+            </div>`
+          : '<div style="font-size:0.75rem; color:var(--text-sub); margin-bottom:6px;">近 30 天無異常排便型態紀錄（維持良好！）</div>';
+
         const alertHtml = buData.alerts.length > 0
           ? `<div style="margin-top:6px; padding:7px 9px; border-radius:8px; background:var(--period-pred-bg); color:var(--period-text);">🩺 <strong>獨立健康觀察</strong>：${buData.alerts.join(' ')}</div>`
           : '';
         buSummaryEl.innerHTML = `
-          <div>• <strong>便秘／無排便累計</strong>：近 30 天共 ${buData.constipDays30} 天</div>
-          <div>• <strong>腹瀉／水便累計</strong>：近 30 天共 ${buData.diarrheaDays30} 天</div>
-          <div>• <strong>下泌尿道不適／血尿</strong>：近 30 天共 ${buData.utiDays30} 天</div>
+          <div style="font-weight:700; color:var(--text-main); margin-bottom:2px;">💩 近 30 天排便異常分佈（最長連續無排便：${buData.maxConsecNoBm} 天）</div>
+          ${distHtml}
+          <div>• <strong>近 14 天水分／排尿</strong>：深黃濃縮 ${buData.darkUrineDays14} 天｜夜尿 ${buData.nocturiaDays14} 天｜泡泡尿 ${buData.foamUrineDays14} 天</div>
+          <div>• <strong>近 30 天泌尿道警訊</strong>：頻尿／解尿灼熱／血尿共 ${buData.utiDays30} 天</div>
           ${alertHtml}
         `;
       }
@@ -2534,7 +2613,7 @@
           const lg = appState.logs[addDays(c.start, d)];
           const syms = lg?.symptoms || [];
           if (syms.includes('大血塊(>2.5cm)')) largeClotCount++;
-          if (Number(lg?.pain || 0) >= 3 || syms.includes('骨盆/排便痛')) cycleHasEndoFlag = true;
+          if (Number(lg?.pain || 0) >= 3 || syms.includes('骨盆痛')) cycleHasEndoFlag = true;
         }
         if (cycleHasEndoFlag) endoPainCycles++;
       });
@@ -2698,7 +2777,7 @@
             totalScore += flowScore[lg.flow] || 0;
             if (lg.flow === 'medium' || lg.flow === 'heavy') hasMedOrHeavy = true;
           }
-          if (Number(lg.pain || 0) >= 2 || (Array.isArray(lg.symptoms) && lg.symptoms.includes('骨盆/排便痛'))) {
+          if (Number(lg.pain || 0) >= 2 || (Array.isArray(lg.symptoms) && lg.symptoms.includes('骨盆痛'))) {
             cyclePain = true;
           }
         }
@@ -2845,7 +2924,8 @@
       const bu30 = analyzeBowelUrine30Days();
       lines.push('----------------------------------------');
       lines.push('【三、近 30 天排便與排尿健康摘要（獨立評估）】');
-      lines.push(`• 便秘/無排便：${bu30.constipDays30} 天｜腹瀉：${bu30.diarrheaDays30} 天｜泌尿不適/血尿：${bu30.utiDays30} 天`);
+      lines.push(`• 排便統計（30天）：無排便 ${bu30.noBmDays30} 天（最長連續 ${bu30.maxConsecNoBm} 天）、硬便 ${bu30.hardDays30} 天、細碎/細條 ${bu30.thinDays30} 天、腹瀉 ${bu30.diarrheaDays30} 天`);
+      lines.push(`• 排尿統計（14/30天）：近14天深黃濃縮 ${bu30.darkUrineDays14} 天、夜尿 ${bu30.nocturiaDays14} 天、泡泡尿 ${bu30.foamUrineDays14} 天｜近30天泌尿刺激/血尿 ${bu30.utiDays30} 天`);
       if (bu30.redFlagTimeline.length > 0) {
         bu30.redFlagTimeline.forEach((item) => lines.push(item));
       } else {
@@ -3382,8 +3462,15 @@
       });
       document.getElementById('todayBtn').addEventListener('click', () => {
         const now = new Date();
-        currentViewDate = new Date(now.getFullYear(), now.getMonth(), 1);
-        selectedDateStr = formatDateKey(now);
+        const todayStr = formatDateKey(now);
+        const isAlreadyCurrentMonth = currentViewDate.getFullYear() === now.getFullYear()
+          && currentViewDate.getMonth() === now.getMonth();
+        if (isAlreadyCurrentMonth && selectedDateStr === todayStr) {
+          isCalendarExpanded = !isCalendarExpanded;
+        } else {
+          currentViewDate = new Date(now.getFullYear(), now.getMonth(), 1);
+          selectedDateStr = todayStr;
+        }
         renderAll();
       });
 
@@ -3457,10 +3544,6 @@
           };
         }
         saveAll();
-        renderAll();
-      });
-      document.getElementById('toggleCalExpandBtn')?.addEventListener('click', () => {
-        isCalendarExpanded = !isCalendarExpanded;
         renderAll();
       });
 
