@@ -1,8 +1,8 @@
 {
   "id": "./index.html",
-  "name": "LunaCare 經期與生理週期日誌",
-  "short_name": "LunaCare",
-  "description": "純本機離線儲存的經期追蹤與婦科生理週期照護日誌",
+  "name": "生理健康日誌",
+  "short_name": "生理健康日誌",
+  "description": "純靜態離線優先之女性生理週期、分泌物與腸胃泌尿健康日誌",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

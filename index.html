@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>LunaCare 經期與生理週期日誌</title>
+  <title>生理健康日誌</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -708,6 +708,15 @@
       color: var(--text-main);
       font-size: 0.9rem;
       font-family: inherit;
+      line-height: 1.45;
+    }
+
+    textarea.text-input {
+      resize: none;
+      overflow-y: hidden;
+      min-height: 62px;
+      max-height: 150px;
+      display: block;
     }
 
     .stat-grid {
@@ -851,7 +860,7 @@
   <!-- 九宮格手勢鎖遮罩 -->
   <div id="lockOverlay" class="lock-overlay">
     <div style="font-size: 2rem; margin-bottom: 6px;">🔒</div>
-    <h2 id="lockTitle" style="font-size: 1.15rem; margin-bottom: 4px;">LunaCare 隱私保護</h2>
+    <h2 id="lockTitle" style="font-size: 1.15rem; margin-bottom: 4px;">隱私保護鎖</h2>
     <p id="lockSub" style="font-size: 0.86rem; color: var(--text-sub);">請滑動繪製解鎖手勢</p>
     <canvas id="patternCanvas" class="pattern-canvas" width="270" height="270"></canvas>
     <button id="lockCancelBtn" class="secondary-btn" style="max-width: 200px; display: none;">取消設定</button>
@@ -859,7 +868,7 @@
 
   <div class="app-shell">
     <header class="top-bar">
-      <div class="brand-title">🌙 LunaCare</div>
+      <div class="brand-title">🌙 生理健康日誌</div>
       <div class="top-actions">
         <button class="icon-btn" id="openStatsBtn">📊 週期分析</button>
         <button class="icon-btn" id="openSettingsBtn">⚙️ 設定</button>
@@ -1002,19 +1011,19 @@
           </div>
           <div class="chip-group" id="stoolColorChips" style="margin-top: 8px;">
             <button type="button" class="chip warn-chip" data-val="black">⚠️ 瀝青黑便</button>
-            <button type="button" class="chip warn-chip" data-val="red">⚠️ 鮮紅/暗紅血便</button>
-            <button type="button" class="chip warn-chip" data-val="pale">⚠️ 灰白/陶土色</button>
+            <button type="button" class="chip warn-chip" data-val="red">⚠️ 鮮紅血便</button>
+            <button type="button" class="chip warn-chip" data-val="pale">⚠️ 灰白陶土</button>
           </div>
           <div class="chip-group" id="bowelSymChips" style="margin-top: 8px;">
             <button type="button" class="chip" data-sym="排便≥3次">排便≥3次</button>
-            <button type="button" class="chip" data-sym="排便費力/未淨">排便費力/未淨</button>
+            <button type="button" class="chip" data-sym="排便費力">排便費力</button>
             <button type="button" class="chip" data-sym="腹脹氣">腹脹氣</button>
             <button type="button" class="chip" data-sym="腹痛絞痛">腹痛絞痛</button>
           </div>
           <div class="flow-guide-box">
-            <div>• <strong>正常基準（無需點選）</strong>：香蕉或光滑長條狀（直徑約 2～3 cm）、棕褐色；<strong>馬桶水暈開黃褐色為正常膽色素</strong>，非便血。</div>
-            <div>• <strong>顆粒硬便 vs. 細碎/細條</strong>：一顆顆羊屎狀為缺水便秘；僅零星碎塊或細如鉛筆/扁平麵條（&lt;1 cm）為排便不完全或腸道偏窄。</div>
-            <div>• <strong>顏色分辨</strong>：<strong>瀝青黑</strong>像柏油或黑芝麻糊帶光澤（先排除鐵劑、胃藥、豬鴨血、墨魚汁）；<strong>鮮紅/暗紅</strong>需排除火龍果與甜菜根；<strong>灰白</strong>如粉筆灰。</div>
+            <div>• <strong>正常基準（無需點選）</strong>：香蕉狀、<strong>光滑超長條</strong>或<strong>不乾硬的軟塊</strong>（直徑約 2～3 cm）、棕褐色；<strong>馬桶水暈開黃褐色為正常膽色素</strong>，非便血。形狀完整但<strong>偶爾偏黏沾壁</strong>多因高油甜食或纖維較少所致，無需點選（若擦不淨可勾<strong>排便費力</strong>）。</div>
+            <div>• <strong>顆粒硬便 vs. 細碎/細條</strong>：一顆顆羊屎狀或<strong>乾硬塊狀</strong>為缺水便秘；僅零星碎塊或細如鉛筆/扁平麵條（&lt;1 cm）為排便不完全或腸道偏窄。</div>
+            <div>• <strong>顏色分辨</strong>：<strong>瀝青黑</strong>像柏油或黑芝麻糊帶光澤（先排除鐵劑、胃藥、豬鴨血、墨魚汁）；<strong>鮮紅血便</strong>（含暗紅）需排除火龍果與甜菜根；<strong>灰白陶土</strong>如粉筆灰。</div>
           </div>
         </div>
 
@@ -1028,13 +1037,14 @@
           <div class="chip-group" id="urineSymChips" style="margin-top: 8px;">
             <button type="button" class="chip" data-sym="頻尿">頻尿</button>
             <button type="button" class="chip" data-sym="夜尿≥2次">夜尿≥2次</button>
-            <button type="button" class="chip warn-chip" data-sym="解尿灼熱痛">⚠️ 解尿灼熱痛</button>
-            <button type="button" class="chip" data-sym="尿急/殘尿感">尿急/殘尿感</button>
+            <button type="button" class="chip warn-chip" data-sym="解尿灼熱">⚠️ 解尿灼熱</button>
+            <button type="button" class="chip" data-sym="尿急殘尿感">尿急殘尿感</button>
             <button type="button" class="chip" data-sym="泡泡尿">泡泡尿</button>
           </div>
           <div class="flow-guide-box">
             <div>• <strong>正常基準（無需點選）</strong>：白天尿色呈<strong>淡黃清澈</strong>（如稀釋檸檬水）；晨起第一泡偏深黃屬正常濃縮，吃 B 群呈亮螢光黃亦屬正常。</div>
-            <div>• <strong>記錄原則</strong>：日常水分看白天多數尿色（如蘋果汁/烏龍茶色選<strong>深黃濃縮</strong>）；但任一時段出現<strong>茶色（濃紅茶/可樂）、血尿或解尿灼熱/頻尿</strong>，一律以最異常狀態記錄。</div>
+            <div>• <strong>頻尿定義</strong>：飲水正常下，<strong>白天排尿 ≥ 8 次</strong>，或<strong>間隔不到 2 小時就想尿</strong>（且每次尿量不多）。</div>
+            <div>• <strong>記錄原則</strong>：日常水分看白天多數尿色（如蘋果汁/烏龍茶色選<strong>深黃濃縮</strong>）；任一時段出現<strong>茶色（濃紅茶/可樂）、血尿或解尿灼熱/頻尿</strong>，一律以最異常狀態記錄。</div>
           </div>
         </div>
       </div>
@@ -1065,7 +1075,7 @@
 
       <div class="form-group" style="margin-bottom: 6px;">
         <label class="form-label">📝 備註（止痛藥種類/劑量、看診醫囑、作息變化）</label>
-        <input type="text" id="noteInput" class="text-input" placeholder="例如：吃布洛芬400mg一顆緩解、醫師開黃體素..." />
+        <textarea id="noteInput" class="text-input" rows="2" placeholder="例如：吃布洛芬400mg一顆緩解、醫師開黃體素、飲食紀錄..."></textarea>
       </div>
     </div>
   </div>
@@ -1910,7 +1920,7 @@
         const postCoital = syms.includes('性行為後出血');
         const warnBu = ['black', 'red', 'pale'].includes(log.stoolColor)
           || ['amber_tea', 'pink_red'].includes(log.urineColor)
-          || syms.includes('解尿灼熱痛')
+          || syms.includes('解尿灼熱')
           || log.stoolType === 'watery';
         const hasAlert = warnMucus || postCoital || warnBu;
         const hasModPain = Number(log.pain || 0) >= 2;
@@ -1918,7 +1928,7 @@
           || (log.mucus && log.mucus !== 'none' && !warnMucus)
           || (log.stoolType && log.stoolType !== 'none' && log.stoolType !== 'watery')
           || (log.urineColor && log.urineColor === 'dark_yellow')
-          || syms.some((s) => s !== '性行為後出血' && s !== '解尿灼熱痛')
+          || syms.some((s) => s !== '性行為後出血' && s !== '解尿灼熱')
           || Boolean(log.note);
 
         if (hasNormalRecord) dotsHtml += '<i class="dot"></i>';
@@ -2122,19 +2132,29 @@
         const sType = log?.stoolType || 'none';
         const sCol = log?.stoolColor || 'none';
         const uCol = log?.urineColor || 'none';
+        const curDayPhase = pInfo?.type || 'follicular';
         const buCards = new Array();
 
-        if (syms.includes('解尿灼熱痛') || syms.includes('頻尿') || uCol === 'pink_red') {
-          buCards.push('<strong>🌷 私密與泌尿呵護提醒（下泌尿道刺激徵兆）</strong><div style="margin-top:3px;">出現頻尿、解尿灼熱或粉紅尿色時，建議今日分次補充 2,000～2,500 ml 白開水幫助沖刷尿道、切勿憋尿，如廁後務必由前往後擦拭；若症狀持續超過 24 小時，或伴隨發燒、畏寒、後腰部單側敲痛，請儘早至泌尿科或家醫科檢查。</div>');
+        if (syms.includes('解尿灼熱') || syms.includes('頻尿') || uCol === 'pink_red') {
+          const periodMixHint = (curDayPhase === 'period' && uCol === 'pink_red')
+            ? '<strong>適逢生理期，請先排除是否為經血混入</strong>（可先輕拭外陰並觀察中段尿顏色）；'
+            : '';
+          buCards.push(`<strong>🌷 私密與泌尿呵護提醒（下泌尿道刺激徵兆）</strong><div style="margin-top:3px;">${periodMixHint}出現頻尿、解尿灼熱或粉紅尿色時，建議今日分次補充 2,000～2,500 ml 白開水幫助沖刷尿道、切勿憋尿，如廁後務必由前往後擦拭；若症狀持續超過 24 小時，或伴隨發燒、畏寒、後腰部單側敲痛，請儘早至泌尿科或家醫科檢查。</div>`);
         }
         if (['black', 'red', 'pale'].includes(sCol)) {
           buCards.push('<strong>🤍 貼心健康觀察提醒（糞便顏色異常）</strong><div style="margin-top:3px;">請先回想近 1～2 天是否曾服用鐵劑、胃藥，或食用豬血鴨血、紅肉火龍果、墨魚汁等深色食物；若已排除飲食與藥物因素，仍出現瀝青黑便、血便或灰白便，建議儘早至肝膽腸胃科評估，若伴隨頭暈或劇烈腹痛請立即就醫。</div>');
         }
-        if (sType === 'watery' || (sType === 'soft_loose' && (syms.includes('腹痛絞痛') || syms.includes('排便≥3次')))) {
-          buCards.push('<strong>🌷 腸胃舒緩建議（腸道敏感與腹瀉）</strong><div style="margin-top:3px;">腹瀉期間容易流失水分與電解質，建議小口飲用溫開水或稀釋電解質水，飲食先採清淡低渣（白粥、吐司、蘋果泥），暫時避開牛奶、咖啡、油炸與生冷食物；若單日水瀉超過 6 次或伴隨發燒，建議就醫評估。</div>');
+        if (sType === 'watery' || (sType === 'soft_loose' && (curDayPhase === 'period' || syms.includes('腹痛絞痛') || syms.includes('排便≥3次')))) {
+          const periodPgHint = curDayPhase === 'period'
+            ? '生理期子宮分泌前列腺素易刺激腸道蠕動加快（經期軟便或輕微腹瀉很常見），'
+            : '';
+          buCards.push(`<strong>🌷 腸胃舒緩建議（腸道敏感與腹瀉）</strong><div style="margin-top:3px;">${periodPgHint}腹瀉期間容易流失水分與電解質，建議小口飲用溫開水或稀釋電解質水，搭配下腹保暖、飲食採清淡低渣（白粥、吐司、蘋果泥），暫時避開牛奶、咖啡、油炸與生冷食物；若單日水瀉超過 6 次或伴隨發燒，建議就醫評估。</div>`);
         }
-        if (sType === 'no_bm' || sType === 'hard' || sType === 'scanty_thin' || syms.includes('排便費力/未淨')) {
-          buCards.push('<strong>🌷 腸道順暢小建議（排便偏硬／蠕動較慢）</strong><div style="margin-top:3px;">建議早晨起床先喝 300 ml 溫開水啟動胃結腸反射，三餐適量增加水溶性膳食纖維（燕麥、木耳、奇亞籽、熟蔬菜與奇異果），避免久坐並適度散步；如廁時腳下可墊小矮凳（微抬高膝蓋）會更好使力。</div>');
+        if (sType === 'no_bm' || sType === 'hard' || sType === 'scanty_thin' || syms.includes('排便費力')) {
+          const lutealHint = curDayPhase === 'luteal'
+            ? '目前處於黃體期（經前），黃體素上升容易讓腸道蠕動變慢，'
+            : '';
+          buCards.push(`<strong>🌷 腸道順暢小建議（排便偏硬／蠕動較慢）</strong><div style="margin-top:3px;">${lutealHint}建議早晨起床先喝 300 ml 溫開水啟動胃結腸反射，三餐適量增加水溶性膳食纖維（燕麥、木耳、奇亞籽、熟蔬菜與奇異果），避免久坐並適度散步；如廁時腳下可墊小矮凳（微抬高膝蓋）會更好使力。</div>`);
         }
         if (uCol === 'dark_yellow' || uCol === 'amber_tea' || syms.includes('泡泡尿')) {
           const waterMsg = syms.includes('泡泡尿')
@@ -2237,7 +2257,8 @@
       document.querySelectorAll('#symptomChips .chip, #flowDetailChips .chip, #bowelSymChips .chip, #urineSymChips .chip').forEach((btn) => {
         btn.classList.toggle('active', (log.symptoms || []).includes(btn.dataset.sym));
       });
-      document.getElementById('noteInput').value = log.note || '';
+      const noteEl = document.getElementById('noteInput');
+      noteEl.value = log.note || '';
 
       const { phaseMap } = getComputedCycleSnapshot(false);
       const dayPhaseType = phaseMap[selectedDateStr]?.type;
@@ -2250,6 +2271,16 @@
 
       switchLogTab(isPeriodContext ? 'period' : 'mucus');
       setDrawerOpen('logDrawer', true);
+      autoResizeNoteInput();
+    }
+
+    function autoResizeNoteInput() {
+      const el = document.getElementById('noteInput');
+      if (!el) return;
+      el.style.height = 'auto';
+      const nextH = Math.min(150, Math.max(62, el.scrollHeight));
+      el.style.height = `${nextH}px`;
+      el.style.overflowY = el.scrollHeight > 150 ? 'auto' : 'hidden';
     }
 
     function updatePeriodEndChipUI(isEnd) {
@@ -2355,17 +2386,17 @@
         if (dStr >= cutoff14 && uCol === 'dark_yellow') darkUrineDays14++;
         if (dStr >= cutoff14 && syms.includes('夜尿≥2次')) nocturiaDays14++;
         if (dStr >= cutoff14 && syms.includes('泡泡尿')) foamUrineDays14++;
-        if (syms.includes('解尿灼熱痛') || syms.includes('頻尿') || uCol === 'pink_red') {
+        if (syms.includes('解尿灼熱') || syms.includes('頻尿') || uCol === 'pink_red') {
           utiDays30++;
         }
 
         const dayFlags = new Array();
         if (sCol === 'black') dayFlags.push('⚠️瀝青黑便');
-        if (sCol === 'red') dayFlags.push('⚠️鮮紅/暗紅血便');
-        if (sCol === 'pale') dayFlags.push('⚠️灰白/陶土色便');
+        if (sCol === 'red') dayFlags.push('⚠️鮮紅血便');
+        if (sCol === 'pale') dayFlags.push('⚠️灰白陶土便');
         if (uCol === 'amber_tea') dayFlags.push('⚠️深褐茶色尿');
         if (uCol === 'pink_red') dayFlags.push('⚠️粉紅血尿');
-        if (syms.includes('解尿灼熱痛')) dayFlags.push('⚠️解尿灼熱痛');
+        if (syms.includes('解尿灼熱')) dayFlags.push('⚠️解尿灼熱');
         if (sType === 'watery') dayFlags.push('⚠️水狀腹瀉');
         if (dayFlags.length > 0) {
           redFlagTimeline.push(`• ${dStr}｜${dayFlags.join('、')}`);
@@ -2643,6 +2674,48 @@
       if (!hypoResult.mergedPcos && cycles.length >= 2 && curAvgCycle > 35 && acneSymptomDays >= 2) {
         patternAlertNotes.push('平均週期大於 35 天且伴隨反覆冒痘，門診可順便抽血與超音波評估多囊性卵巢（PCOS）。');
       }
+
+      let periodDiarrheaCycles = 0;
+      let periodPelvicBuCycles = 0;
+      lastSix.forEach((c) => {
+        let hasPeriodDia = false;
+        let hasPeriodBuAlert = false;
+        for (let d = 0; d < Math.min(c.periodLength, 7); d++) {
+          const lg = appState.logs[addDays(c.start, d)];
+          if (!lg) continue;
+          const syms = Array.isArray(lg.symptoms) ? lg.symptoms : new Array();
+          if (lg.stoolType === 'soft_loose' || lg.stoolType === 'watery') hasPeriodDia = true;
+          if (lg.urineColor === 'pink_red' || syms.includes('解尿灼熱') || (syms.includes('腹痛絞痛') && syms.includes('排便費力'))) {
+            hasPeriodBuAlert = true;
+          }
+        }
+        if (hasPeriodDia) periodDiarrheaCycles++;
+        if (hasPeriodBuAlert) periodPelvicBuCycles++;
+      });
+
+      const { phaseMap: curPhaseMap } = getComputedCycleSnapshot(false);
+      const cutoff90Bu = addDays(formatDateKey(new Date()), -90);
+      let lutealConstipDays = 0;
+      Object.entries(appState.logs).forEach((entry) => {
+        const ds = entry.at(0);
+        const lg = entry.at(1);
+        if (ds >= cutoff90Bu && lg && curPhaseMap[ds]?.type === 'luteal') {
+          const syms = Array.isArray(lg.symptoms) ? lg.symptoms : new Array();
+          if (lg.stoolType === 'no_bm' || lg.stoolType === 'hard' || syms.includes('腹脹氣')) {
+            lutealConstipDays++;
+          }
+        }
+      });
+
+      if (periodPelvicBuCycles >= 2) {
+        patternAlertNotes.push('近 6 次中有 ≥2 次在經期出現血尿、解尿灼熱或排便絞痛費力，看診時可告知醫師評估骨盆腔（膀胱／腸道）內膜異位。');
+      } else if (periodDiarrheaCycles >= 2) {
+        patternAlertNotes.push('經期常伴隨軟便或腹瀉（前列腺素刺激腸道蠕動所致），經期飲食建議溫熱清淡並避開生冷咖啡因。');
+      }
+      if (lutealConstipDays >= 3) {
+        patternAlertNotes.push('黃體期（經前）較易便秘或腹脹，經前 1 週可提早補充溫水與水溶性膳食纖維。');
+      }
+
       const patternAlertHtml = patternAlertNotes.length > 0
         ? `<div style="margin-top:6px; padding:7px 9px; border-radius:8px; background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-main);">🩺 <strong>跨週期特徵提示</strong>：${patternAlertNotes.join(' ')}</div>`
         : '';
@@ -2721,7 +2794,7 @@
         ]);
       });
       const csvBody = '\uFEFF' + rows.map((r) => r.join(',')).join('\r\n');
-      downloadFile(csvBody, `LunaCare_經期歷史_${formatDateKey(new Date())}.csv`, 'text/csv;charset=utf-8;');
+      downloadFile(csvBody, `生理週期歷史_${formatDateKey(new Date())}.csv`, 'text/csv;charset=utf-8;');
       showToast('📊 已匯出 Excel 相容 CSV 檔');
     }
 
@@ -2733,7 +2806,7 @@
         ['2026-11-05', '', '', '中/多/多/少/點滴/點滴']
       ];
       const csvContent = '\uFEFF' + sampleRows.map((r) => r.join(',')).join('\r\n');
-      downloadFile(csvContent, 'LunaCare_匯入範例檔.csv', 'text/csv;charset=utf-8;');
+      downloadFile(csvContent, '生理週期匯入範例檔.csv', 'text/csv;charset=utf-8;');
       showToast('📄 已下載 Excel 匯入範例檔');
     }
 
@@ -2862,7 +2935,7 @@
       const hypoResult = evaluateHypomenorrhea(cycles, clinical, minC, maxC, acneDays);
 
       const lines = [
-        '=== LunaCare 婦科門診生理週期摘要 ===',
+        '=== 生理健康日誌 門診摘要 ===',
         `匯出日期：${formatDateKey(new Date())}`,
         `平均週期長度：${avgCycle} 天｜平均經期天數：${avgPeriod} 天`,
         `推估黃體期長度：${clinical.avgLuteal !== null ? `約 ${clinical.avgLuteal} 天` : '資料不足'}`,
@@ -2932,17 +3005,17 @@
         lines.push('（近 30 天無黑便、血便、灰白便、茶色尿或血尿等紅旗紀錄）');
       }
 
-      downloadFile(lines.join('\n'), `LunaCare_看診摘要_${formatDateKey(new Date())}.txt`, 'text/plain;charset=utf-8;');
+      downloadFile(lines.join('\n'), `健康看診摘要_${formatDateKey(new Date())}.txt`, 'text/plain;charset=utf-8;');
       showToast('📄 已匯出門診級看診摘要 TXT 檔');
     }
     function exportJsonBackup() {
       const payload = {
-        app: 'LunaCare',
+        app: '女性生理與健康日誌',
         version: APP_VERSION,
         exportedAt: new Date().toISOString(),
         data: appState
       };
-      downloadFile(JSON.stringify(payload, null, 2), `LunaCare_完整備份_${formatDateKey(new Date())}.json`, 'application/json');
+      downloadFile(JSON.stringify(payload, null, 2), `生理健康完整備份_${formatDateKey(new Date())}.json`, 'application/json');
       showToast('📤 已匯出完整 JSON 備份');
     }
 
@@ -3183,7 +3256,7 @@
       const cancelBtn = document.getElementById('lockCancelBtn');
 
       if (mode === 'unlock') {
-        titleEl.textContent = 'LunaCare 隱私保護';
+        titleEl.textContent = '隱私保護鎖';
         subEl.textContent = '請滑動連接九宮格手勢以解鎖';
         cancelBtn.style.display = 'none';
       } else {
@@ -3674,6 +3747,7 @@
       let noteDebounceTimer = null;
       const noteEl = document.getElementById('noteInput');
       noteEl.addEventListener('input', () => {
+        autoResizeNoteInput();
         clearTimeout(noteDebounceTimer);
         noteDebounceTimer = setTimeout(() => {
           saveCurrentLog(true);
