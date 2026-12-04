@@ -1552,7 +1552,7 @@
           <div id="autoIdealWeightText" style="font-size:0.75rem; color:var(--text-sub); margin-top:6px;">💡 系統將依您的紀錄與身高自動計算醫學理想健康目標</div>
         </div>
 
-        <button class="secondary-btn" id="togglePcosBtn">🦋 多囊（PCOS）自我觀測：未啟用</button>
+        <button class="secondary-btn" id="togglePcosBtn">🦋 多囊管理：未啟用</button>
         <div class="sub-config-box" id="pcosMedConfigBox" style="display: none;">
           <div style="font-weight:700; margin-bottom:6px; color:var(--text-main);">💊 我的調理用藥排程（可設多種不同頻率）</div>
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:6px;">
@@ -2482,15 +2482,20 @@
         ovulation: '💧 排卵快捷鍵：按 💧 可切換「蛋清 → 乳白 → 水狀」，按 💩 記錄排便狀態',
         daily: '💩 日常快捷鍵：按 💩 可切換「無排便 → 硬便 → 軟便」，按 🥤 標記缺水深黃'
       };
+      const hasMedSchedule = appState.pcosMode === 'med' && Array.isArray(appState.medSchedules) && appState.medSchedules.length > 0;
       const messages = [baseTip, modeTipMap[mode] || modeTipMap.daily];
+      if (hasMedSchedule) {
+        messages.push('💊 調理藥按鈕：綠底代表今日已服、粉框代表今日應服、灰底代表今日免服或休息期');
+      }
 
+      const stateKey = `${mode}|${hasMedSchedule ? '1' : '0'}`;
       marqueeMessagesCache = messages;
 
-      if (marqueeNearMode === mode && marqueeTimer) {
+      if (marqueeNearMode === stateKey && marqueeTimer) {
         syncMarqueeMaxHeight(messages);
         return;
       }
-      marqueeNearMode = mode;
+      marqueeNearMode = stateKey;
       marqueeIdx = 0;
 
       if (marqueeTimer) {
@@ -2708,19 +2713,12 @@
             const st = evaluateSingleMedStatus(med, selectedDateStr);
             if (st.extendAlert) extendMsgs.push(st.extendAlert);
             let cls = 'med-pill-btn';
-            let subTxt = '點此打卡';
             if (st.takenToday) {
               cls += ' taken';
-              subTxt = st.onDays > 0 ? `已服 ✓ (${st.cycleCount}/${st.onDays})` : '已服 ✓';
-            } else if (st.isInRestPhase) {
-              subTxt = '停藥休息期';
-            } else if (st.isScheduledDay) {
+            } else if (!st.isInRestPhase && st.isScheduledDay) {
               cls += ' due';
-              subTxt = '今日應服';
-            } else {
-              subTxt = '今日免服';
             }
-            return `<button type="button" class="${cls}" data-medid="${med.id}">💊 ${med.name}（${subTxt}）</button>`;
+            return `<button type="button" class="${cls}" data-medid="${med.id}">💊 ${med.name}</button>`;
           }).join('');
 
           medRowEl.querySelectorAll('.med-pill-btn').forEach((btn) => {
@@ -3401,7 +3399,7 @@
 
       let pcosDocHtml = '';
       if (appState.pcosMode !== 'off') {
-        const modeTitle = appState.pcosMode === 'med' ? '依醫囑服藥調理中' : '自然調理自我觀測中';
+        const modeTitle = appState.pcosMode === 'med' ? '依醫囑服藥調理中' : '自然調理管理中';
         const medCounts = Array.isArray(appState.medSchedules) && appState.medSchedules.length > 0
           ? appState.medSchedules.map((m) => {
               const cnt = Object.entries(appState.logs).filter((e) => e.at(0) >= cutoff90 && Array.isArray(e.at(1)?.medLogs) && e.at(1).medLogs.includes(m.id)).length;
@@ -3932,7 +3930,7 @@
           pcosSummaryParts.push('目前為依醫囑服藥調理階段，規則來潮屬藥物週期反應');
         }
         if (pcosSummaryParts.length > 0) {
-          patternAlertNotes.push(`🦋 多囊調理自我觀測：${pcosSummaryParts.join('；')}。`);
+          patternAlertNotes.push(`🦋 多囊管理觀察：${pcosSummaryParts.join('；')}。`);
         }
       }
 
@@ -5240,9 +5238,9 @@
         const pBtn = document.getElementById('togglePcosBtn');
         const pBox = document.getElementById('pcosMedConfigBox');
         const pLabelMap = {
-          off: '🦋 多囊（PCOS）自我觀測：未啟用',
-          natural: '🦋 多囊（PCOS）自我觀測：自然調理中（未服藥）',
-          med: '🦋 多囊（PCOS）自我觀測：依醫囑服藥調理中'
+          off: '🦋 多囊管理：未啟用',
+          natural: '🦋 多囊管理：自然調理中（未服藥）',
+          med: '🦋 多囊管理：依醫囑服藥調理中'
         };
         if (pBtn) pBtn.textContent = pLabelMap[pMode] || pLabelMap.off;
         if (pBox) pBox.style.display = pMode === 'med' ? 'block' : 'none';
