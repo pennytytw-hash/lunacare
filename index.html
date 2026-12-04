@@ -625,24 +625,6 @@
       border-bottom: 1px solid var(--border-color);
     }
 
-    .cal-expand-btn {
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--primary);
-      background: var(--primary-light);
-      border: none;
-      border-radius: 999px;
-      padding: 4px 10px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-    }
-
-    .cal-expand-btn:active {
-      transform: scale(0.95);
-    }
-
     .drawer-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -2127,10 +2109,18 @@
           qBtn2.title = '標記為本次經期結束日';
           qBtn2.classList.toggle('active-end', isEnd);
         } else if (ctxMode === 'ovulation') {
-          const isEgg = log?.mucus === 'eggwhite';
-          qBtn1.textContent = isEgg ? '💧 蛋清' : '💧';
-          qBtn1.title = '一鍵切換排卵期透明蛋清拉絲分泌物';
-          qBtn1.classList.toggle('active-ov', isEgg);
+          const mucusLabel = {
+            eggwhite: '💧 蛋清',
+            creamy: '💧 乳白',
+            watery: '💧 水狀',
+            curdy: '💧 異常',
+            yellow_green: '💧 異常',
+            odor_itch: '💧 異常'
+          };
+          const mc = log?.mucus || 'none';
+          qBtn1.textContent = mucusLabel[mc] || '💧';
+          qBtn1.title = '點選依序切換分泌物：蛋清 → 乳白 → 水狀 → 取消';
+          qBtn1.classList.toggle('active-ov', mc !== 'none');
 
           const stoolLabel = { no_bm: '💩 無便', hard: '💩 硬便', soft_loose: '💩 軟便', scanty_thin: '💩 細便', watery: '💩 水瀉' };
           const st = log?.stoolType || 'none';
@@ -2276,7 +2266,7 @@
           const lutealHint = curDayPhase === 'luteal'
             ? '目前處於黃體期（經前），黃體素上升容易讓腸道蠕動變慢，'
             : '';
-          buCards.push(`<strong>🌷 腸道順暢小建議（排便偏硬／蠕動較慢）</strong><div style="margin-top:3px;">${lutealHint}建議早晨起床先喝 300 ml 溫開水啟動胃結腸反射，三餐適量增加水溶性膳食纖維（燕麥、木耳、奇亞籽、熟蔬菜與奇異果），避免久坐並適度散步；如廁時腳下可墊小矮凳（微抬高膝蓋）會更好使力。</div>`);
+          buCards.push(`<strong>🌷 腸道順暢小建議（排便偏硬／蠕動較慢）</strong><div style="margin-top:3px;">${lutealHint}建議早晨起床先喝 300 ml 溫開水啟動胃結腸反射，三餐適量增加水溶性膳食纖維（燕麥、木耳、奇亞籽、熟蔬菜與奇異果）並搭配<strong>健康好油（如橄欖油、原味堅果、酪梨）</strong>潤滑腸道、避免過度水煮無油飲食；平時減少久坐並適度散步，如廁時腳下可墊小矮凳（微抬高膝蓋）會更好使力。</div>`);
         }
         if (uCol === 'dark_yellow' || uCol === 'amber_tea' || syms.includes('泡泡尿')) {
           const waterMsg = syms.includes('泡泡尿')
@@ -3152,7 +3142,7 @@
     }
     function exportJsonBackup() {
       const payload = {
-        app: '女性生理與健康日誌',
+        app: '生理與健康日誌',
         version: APP_VERSION,
         exportedAt: new Date().toISOString(),
         data: appState
@@ -3739,46 +3729,55 @@
         cleanAndSaveQuickLog({ ...cur, stoolType: nextStool });
       };
 
-      document.getElementById('quickFlowBtn').addEventListener('click', (e) => {
-        const mode = e.currentTarget.dataset.mode || 'period';
-        const cur = appState.logs[selectedDateStr] || {
-          flow: 'none', pain: 0, mucus: 'none', stoolType: 'none', stoolColor: 'none', urineColor: 'none',
-          isPeriodEnd: false, symptoms: new Array(), note: ''
-        };
-        if (mode === 'period') {
-          const order = ['none', 'light', 'medium', 'heavy'];
-          const curIdx = order.indexOf(cur.flow || 'none');
-          const nextFlow = order.at((curIdx + 1) % order.length);
-          cleanAndSaveQuickLog({
-            ...cur,
-            flow: nextFlow,
-            isPeriodEnd: nextFlow === 'none' ? false : Boolean(cur.isPeriodEnd)
-          });
-        } else if (mode === 'ovulation') {
-          const nextMucus = cur.mucus === 'eggwhite' ? 'none' : 'eggwhite';
-          cleanAndSaveQuickLog({ ...cur, mucus: nextMucus });
-        } else {
-          cycleStoolQuick(cur);
-        }
-      });
+      const qFlowEl = document.getElementById('quickFlowBtn');
+      const qEndEl = document.getElementById('quickEndBtn');
 
-      document.getElementById('quickEndBtn').addEventListener('click', (e) => {
-        const mode = e.currentTarget.dataset.mode || 'period';
-        const cur = appState.logs[selectedDateStr] || {
-          flow: 'none', pain: 0, mucus: 'none', stoolType: 'none', stoolColor: 'none', urineColor: 'none',
-          isPeriodEnd: false, symptoms: new Array(), note: ''
+      if (qFlowEl) {
+        qFlowEl.onclick = (e) => {
+          const mode = e.currentTarget.dataset.mode || 'period';
+          const cur = appState.logs[selectedDateStr] || {
+            flow: 'none', pain: 0, mucus: 'none', stoolType: 'none', stoolColor: 'none', urineColor: 'none',
+            isPeriodEnd: false, symptoms: new Array(), note: ''
+          };
+          if (mode === 'period') {
+            const order = ['none', 'light', 'medium', 'heavy'];
+            const curIdx = order.indexOf(cur.flow || 'none');
+            const nextFlow = order.at((curIdx + 1) % order.length);
+            cleanAndSaveQuickLog({
+              ...cur,
+              flow: nextFlow,
+              isPeriodEnd: nextFlow === 'none' ? false : Boolean(cur.isPeriodEnd)
+            });
+          } else if (mode === 'ovulation') {
+            const mOrder = ['none', 'eggwhite', 'creamy', 'watery'];
+            const mIdx = mOrder.indexOf(cur.mucus || 'none');
+            const nextMucus = mOrder.at((mIdx + 1) % mOrder.length);
+            cleanAndSaveQuickLog({ ...cur, mucus: nextMucus });
+          } else {
+            cycleStoolQuick(cur);
+          }
         };
-        if (mode === 'period') {
-          const nextEnd = !cur.isPeriodEnd;
-          const nextFlow = nextEnd && (!cur.flow || cur.flow === 'none') ? 'light' : cur.flow;
-          cleanAndSaveQuickLog({ ...cur, flow: nextFlow, isPeriodEnd: nextEnd });
-        } else if (mode === 'ovulation') {
-          cycleStoolQuick(cur);
-        } else {
-          const nextUrine = cur.urineColor === 'dark_yellow' ? 'none' : 'dark_yellow';
-          cleanAndSaveQuickLog({ ...cur, urineColor: nextUrine });
-        }
-      });
+      }
+
+      if (qEndEl) {
+        qEndEl.onclick = (e) => {
+          const mode = e.currentTarget.dataset.mode || 'period';
+          const cur = appState.logs[selectedDateStr] || {
+            flow: 'none', pain: 0, mucus: 'none', stoolType: 'none', stoolColor: 'none', urineColor: 'none',
+            isPeriodEnd: false, symptoms: new Array(), note: ''
+          };
+          if (mode === 'period') {
+            const nextEnd = !cur.isPeriodEnd;
+            const nextFlow = nextEnd && (!cur.flow || cur.flow === 'none') ? 'light' : cur.flow;
+            cleanAndSaveQuickLog({ ...cur, flow: nextFlow, isPeriodEnd: nextEnd });
+          } else if (mode === 'ovulation') {
+            cycleStoolQuick(cur);
+          } else {
+            const nextUrine = cur.urineColor === 'dark_yellow' ? 'none' : 'dark_yellow';
+            cleanAndSaveQuickLog({ ...cur, urineColor: nextUrine });
+          }
+        };
+      }
 
       document.querySelectorAll('#notePresets .note-preset-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -3792,31 +3791,6 @@
             saveCurrentLog(true);
           }
         });
-      });
-
-      document.getElementById('quickEndBtn').addEventListener('click', () => {
-        const cur = appState.logs[selectedDateStr] || {
-          flow: 'none',
-          pain: 0,
-          mucus: 'none',
-          isPeriodEnd: false,
-          symptoms: new Array(),
-          note: ''
-        };
-        const nextEnd = !cur.isPeriodEnd;
-        const nextFlow = nextEnd && (!cur.flow || cur.flow === 'none') ? 'light' : cur.flow;
-
-        if (!nextEnd && (!nextFlow || nextFlow === 'none') && (!cur.pain || cur.pain === 0) && (!cur.mucus || cur.mucus === 'none') && !(cur.symptoms?.length) && !cur.note) {
-          delete appState.logs[selectedDateStr];
-        } else {
-          appState.logs[selectedDateStr] = {
-            ...cur,
-            flow: nextFlow,
-            isPeriodEnd: nextEnd
-          };
-        }
-        saveAll();
-        renderAll();
       });
 
       document.getElementById('tabPeriodBtn')?.addEventListener('click', () => switchLogTab('period'));
@@ -3863,7 +3837,7 @@
       });
 
       document.getElementById('toggleThemeBtn').addEventListener('click', () => {
-        appState.theme = appState.theme === 'dark' ? 'dark' : 'dark';
+        appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
         saveAll();
         applyTheme();
       });
