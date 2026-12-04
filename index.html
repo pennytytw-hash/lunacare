@@ -1351,8 +1351,9 @@
       </div>
 
       <div class="form-group">
-        <label class="form-label">🎨 介面主題與隱私顯示</label>
+        <label class="form-label">🎨 介面主題、階段與隱私顯示</label>
         <button class="secondary-btn" id="toggleThemeBtn" style="margin-top:0;">🌓 切換深色／淺色模式</button>
+        <button class="secondary-btn" id="toggleMenopauseBtn">🌸 停經健康模式：未啟用</button>
         <button class="secondary-btn" id="toggleIntimacyBtn">🛡️ 性行為相關紀錄項目：顯示中</button>
       </div>
 
@@ -1383,12 +1384,12 @@
       <div class="form-group">
         <label class="form-label">🚀 版本檢查與快取維護</label>
         <button class="primary-btn" id="forceUpdateBtn">🔄 強制檢查更新(清除快取重載)</button>
-        <div class="version-footer" id="versionStatusText">版本:v1.7 | 已用 0.0 KB (0.0%)</div>
+        <div class="version-footer" id="versionStatusText">版本:v1.8 | 已用 0.0 KB (0.0%)</div>
       </div>
     </div>
   </div>
   <script>
-    const APP_VERSION = 'v1.7';
+    const APP_VERSION = 'v1.8';
     const CURRENT_SCHEMA_VERSION = 2;
     const STORAGE_KEYS = {
       DATA: 'lunacare_data',
@@ -1402,6 +1403,7 @@
     const defaultState = {
       schemaVersion: CURRENT_SCHEMA_VERSION,
       theme: 'light',
+      isMenopause: false,
       showIntimacy: true,
       defaultCycleLen: 28,
       defaultPeriodLen: 5,
@@ -1418,6 +1420,7 @@
       const base = {
         schemaVersion: CURRENT_SCHEMA_VERSION,
         theme: rawObj?.theme === 'dark' ? 'dark' : 'light',
+        isMenopause: Boolean(rawObj?.isMenopause),
         showIntimacy: typeof rawObj?.showIntimacy === 'boolean' ? rawObj.showIntimacy : true,
         defaultCycleLen: Number(rawObj?.defaultCycleLen) || 28,
         defaultPeriodLen: Number(rawObj?.defaultPeriodLen) || 5,
@@ -1546,6 +1549,12 @@
         css: 'phase-luteal',
         title: '🌙 黃體期（PMS 調適期）',
         tip: '黃體素主導期，基礎代謝略升但易出現水腫、乳房脹痛、疲倦或經前情緒波動。建議減少精緻糖分與高鈉飲食，補充鈣、鎂與維生素 B6，並確保充足睡眠以舒緩經前症候群（PMS）。'
+      },
+      menopause: {
+        label: '停經保健',
+        css: 'phase-follicular',
+        title: '🌸 停經後日常健康照護重點',
+        tip: '停經後雌激素下降，建議規律補充鈣質、維生素 D 與優質蛋白維持骨密度，每日飲水 1,800～2,000 ml 並練習凱格爾運動保護泌尿道與骨盆底肌；若出現任何陰道點滴或出血，請務必至婦產科安排超音波檢查。'
       }
     };
 
@@ -1934,6 +1943,9 @@
     }
 
     function getDateContextMode(dStr, phaseMap) {
+      if (appState.isMenopause) {
+        return 'daily';
+      }
       const log = appState.logs[dStr];
       const pInfo = phaseMap[dStr];
       const pType = pInfo?.type || 'follicular';
@@ -1980,10 +1992,33 @@
       const mainEl = document.getElementById('bannerMain');
       const subEl = document.getElementById('bannerSub');
       const badgeEl = document.getElementById('bannerBadge');
+      const legendEl = document.querySelector('.legend-bar');
+      if (legendEl) {
+        legendEl.style.display = appState.isMenopause ? 'none' : 'flex';
+      }
+
+      if (appState.isMenopause) {
+        const cutoff90 = addDays(todayStr, -90);
+        const pmbDays = Object.entries(appState.logs).filter((e) => {
+          return e.at(0) >= cutoff90 && e.at(1)?.flow && e.at(1).flow !== 'none';
+        });
+        if (pmbDays.length > 0) {
+          mainEl.textContent = '⚠️ 偵測到停經後出血紀錄';
+          subEl.textContent = `近 90 天共 ${pmbDays.length} 天出血／點滴，建議預約婦產科安排超音波檢查`;
+          badgeEl.textContent = '門診觀察';
+          badgeEl.className = 'phase-pill phase-period';
+        } else {
+          mainEl.textContent = '停經後日常健康照護';
+          subEl.textContent = '聚焦腸胃消化、水分排尿與私密處黏膜保養';
+          badgeEl.textContent = '停經保健';
+          badgeEl.className = 'phase-pill phase-follicular';
+        }
+        return;
+      }
 
       if (cycles.length === 0) {
         mainEl.textContent = '尚無經期紀錄';
-        subEl.textContent = '請點選日曆日期並記錄經血量以啟動預測';
+        subEl.textContent = '請點選日曆日期並記錄經血量以啟動預測（若已停經可至設定切換模式）';
         badgeEl.textContent = '等待紀錄';
         badgeEl.className = 'phase-pill phase-follicular';
         return;
@@ -2005,7 +2040,12 @@
         const lastStart = lastCycle.start;
         const nextPred = addDays(lastStart, avgCycle);
         const remain = diffDays(todayStr, nextPred);
-        if (remain > 0) {
+        const daysSinceLast = diffDays(lastStart, todayStr);
+        if (daysSinceLast >= 180) {
+          const monthsNoPeriod = Math.floor(daysSinceLast / 30);
+          mainEl.textContent = `已超過 ${monthsNoPeriod} 個月未記錄經期`;
+          subEl.textContent = '若已進入停經期，可至「⚙️ 設定」開啟停經健康模式';
+        } else if (remain > 0) {
           mainEl.textContent = `距離下次經期約 ${remain} 天`;
           subEl.textContent = `預計下次開始日：${nextPred}`;
         } else if (remain === 0) {
@@ -2110,9 +2150,15 @@
       if (dStr === todayStr) cell.classList.add('today');
       if (dStr === selectedDateStr) cell.classList.add('selected');
 
+      const log = appState.logs[dStr];
       const pInfo = phaseMap[dStr];
       let tagText = '';
-      if (pInfo) {
+      if (appState.isMenopause) {
+        if (log?.flow && log.flow !== 'none') {
+          cell.classList.add('phase-period');
+          tagText = log.flow === 'spotting' ? '點滴' : '出血';
+        }
+      } else if (pInfo) {
         if (pInfo.type === 'spotting') {
           cell.classList.add('phase-period-pred');
           tagText = '點滴';
@@ -2129,17 +2175,17 @@
         }
       }
 
-      const log = appState.logs[dStr];
       let dotsHtml = '';
       if (log) {
         const warnMucus = ['curdy', 'yellow_green', 'odor_itch'].includes(log.mucus);
         const syms = Array.isArray(log.symptoms) ? log.symptoms : new Array();
         const postCoital = syms.includes('性行為後出血');
+        const pmbAlert = appState.isMenopause && log.flow && log.flow !== 'none';
         const warnBu = ['black', 'red', 'pale'].includes(log.stoolColor)
           || ['amber_tea', 'pink_red'].includes(log.urineColor)
           || syms.includes('解尿灼熱')
           || log.stoolType === 'watery';
-        const hasAlert = warnMucus || postCoital || warnBu;
+        const hasAlert = warnMucus || postCoital || warnBu || pmbAlert;
         const hasModPain = Number(log.pain || 0) >= 2;
         const hasNormalRecord = (Number(log.pain || 0) === 1)
           || (log.mucus && log.mucus !== 'none' && !warnMucus)
@@ -2229,26 +2275,34 @@
 
     function renderSelectedDetail(phaseMap) {
       document.getElementById('selectedDateTitle').textContent = selectedDateStr;
+      const log = appState.logs[selectedDateStr];
       const pInfo = phaseMap[selectedDateStr];
-      const guideKey = (!pInfo || pInfo.type === 'spotting') ? 'follicular' : pInfo.type;
+      const guideKey = appState.isMenopause
+        ? 'menopause'
+        : ((!pInfo || pInfo.type === 'spotting') ? 'follicular' : pInfo.type);
       const guide = PHASE_CARE_GUIDE[guideKey];
 
       const tagEl = document.getElementById('selectedPhaseTag');
-      tagEl.textContent = pInfo?.isPeak ? '排卵高峰日' : guide.label;
+      tagEl.textContent = (!appState.isMenopause && pInfo?.isPeak) ? '排卵高峰日' : guide.label;
       tagEl.className = `phase-pill ${guide.css}`;
 
-      const isIntermenstrualSpot = pInfo?.type === 'spotting';
-      const displayTitle = isIntermenstrualSpot ? '🩸 週期中點滴出血觀察' : guide.title;
-      const displayTip = isIntermenstrualSpot
-        ? '非正式經期的微量點滴出血，常見於排卵期雌激素短暫波動，但也可能與子宮頸息肉、糜爛、荷爾蒙藥物或著床出血有關。建議留意是否發生在「性行為後」，若連續多個週期出現建議請婦產科醫師檢查。'
-        : guide.tip;
+      const hasPmbFlow = appState.isMenopause && log?.flow && log.flow !== 'none';
+      const isIntermenstrualSpot = !appState.isMenopause && pInfo?.type === 'spotting';
+      let displayTitle = guide.title;
+      let displayTip = guide.tip;
+
+      if (hasPmbFlow) {
+        displayTitle = '🩺 停經後出血／點滴觀察（建議就醫評估）';
+        displayTip = '停經後出現任何陰道出血或點滴（包含護墊微量血絲），臨床上建議不需過度驚慌，但務必預約婦產科安排超音波檢查子宮內膜厚度與卵巢狀況，以排除內膜息肉、萎縮性出血或內膜增生。';
+      } else if (isIntermenstrualSpot) {
+        displayTitle = '🩸 週期中點滴出血觀察';
+        displayTip = '非正式經期的微量點滴出血，常見於排卵期雌激素短暫波動，但也可能與子宮頸息肉、糜爛、荷爾蒙藥物或著床出血有關。建議留意是否發生在「性行為後」，若連續多個週期出現建議請婦產科醫師檢查。';
+      }
 
       document.getElementById('selectedCareTips').innerHTML = `
         <strong>${displayTitle}</strong>
         <span>${displayTip}</span>
       `;
-
-      const log = appState.logs[selectedDateStr];
       const ctxMode = getDateContextMode(selectedDateStr, phaseMap);
       updateCalMarquee(ctxMode);
       const qBtn1 = document.getElementById('quickFlowBtn');
@@ -2535,14 +2589,32 @@
       const noteEl = document.getElementById('noteInput');
       noteEl.value = log.note || '';
 
+      const isMeno = Boolean(appState.isMenopause);
+      const periodTabBtn = document.getElementById('tabPeriodBtn');
+      if (periodTabBtn) {
+        periodTabBtn.textContent = isMeno ? '🩸 出血與痛感' : '🩸 經期痛經';
+      }
+      const endChip = document.getElementById('periodEndToggleChip');
+      if (endChip) {
+        endChip.style.display = isMeno ? 'none' : '';
+      }
+      ['creamy', 'eggwhite', 'watery'].forEach((v) => {
+        const el = document.querySelector(`#mucusChips .chip[data-val="${v}"]`);
+        if (el) el.style.display = isMeno ? 'none' : '';
+      });
+      ['事後避孕藥', '事前/調經藥'].forEach((s) => {
+        const el = document.querySelector(`#symptomChips .chip[data-sym="${s}"]`);
+        if (el) el.style.display = isMeno ? 'none' : '';
+      });
+
       const { phaseMap } = getComputedCycleSnapshot(false);
       const ctxMode = getDateContextMode(selectedDateStr, phaseMap);
       const hasMucusLogged = Boolean(log.mucus && log.mucus !== 'none');
 
       let defaultTab = 'bowelUrine';
-      if (ctxMode === 'period') {
+      if (!isMeno && ctxMode === 'period') {
         defaultTab = 'period';
-      } else if (ctxMode === 'ovulation' || hasMucusLogged) {
+      } else if (!isMeno && (ctxMode === 'ovulation' || hasMucusLogged)) {
         defaultTab = 'mucus';
       }
 
@@ -2731,15 +2803,53 @@
       if (!bodyEl) return;
 
       const cycles = extractCycleHistory();
+      const clinical = analyzeClinicalDetails(cycles);
+      const bu30 = analyzeBowelUrine30Days();
+      const todayStr = formatDateKey(new Date());
+      const cutoff90 = addDays(todayStr, -90);
+
+      if (appState.isMenopause) {
+        const lastKnownPeriod = cycles.length > 0 ? cycles.at(-1).start : '未記錄';
+        const pmbLogs = Object.entries(appState.logs)
+          .filter((e) => e.at(0) >= cutoff90 && e.at(1)?.flow && e.at(1).flow !== 'none')
+          .sort((a, b) => a.at(0).localeCompare(b.at(0)));
+        const flowLbl = { spotting: '點滴微量', light: '量少', medium: '量中', heavy: '量多' };
+        const pmbListHtml = pmbLogs.length > 0
+          ? pmbLogs.map((e) => `• ${e.at(0)}｜停經後出血（${flowLbl[e.at(1).flow] || '點滴'}）`).join('<br>')
+          : '• 近 90 天無停經後陰道出血或點滴紀錄';
+
+        const gynFlags = new Array();
+        if (clinical.abnormalMucusEvents?.length) gynFlags.push(`分泌物異常警訊 ${clinical.abnormalMucusEvents.length} 次`);
+        const postCoitalDays = Object.entries(appState.logs).filter((e) => e.at(0) >= cutoff90 && Array.isArray(e.at(1)?.symptoms) && e.at(1).symptoms.includes('性行為後出血')).length;
+        if (postCoitalDays > 0) gynFlags.push(`性行為後出血 ${postCoitalDays} 天`);
+
+        bodyEl.innerHTML = `
+          <div class="doc-section">
+            <div style="font-weight:700; color:var(--primary); margin-bottom:4px;">🌸 停經階段基準</div>
+            <div>• <strong>目前狀態</strong>：停經健康模式（既往末次月經紀錄：${lastKnownPeriod}）</div>
+          </div>
+          <div class="doc-section">
+            <div style="font-weight:700; color:var(--period-text); margin-bottom:4px;">⚠️ 近 90 天停經後出血與私密觀察</div>
+            <div>${pmbListHtml}</div>
+            ${gynFlags.length > 0 ? `<div style="margin-top:4px;">${gynFlags.map((f) => `• ${f}`).join('<br>')}</div>` : ''}
+          </div>
+          <div class="doc-section" style="margin-bottom:0;">
+            <div style="font-weight:700; color:var(--ovulation-text); margin-bottom:4px;">🍃 近 30 天腸胃與泌尿摘要</div>
+            <div>• 無排便/硬便 ${bu30.constipDays30} 天（最長連續無便 ${bu30.maxConsecNoBm} 天）｜腹瀉 ${bu30.diarrheaDays30} 天</div>
+            <div>• 泌尿不適/血尿 ${bu30.utiDays30} 天｜近14天夜尿 ${bu30.nocturiaDays14} 天、泡泡尿 ${bu30.foamUrineDays14} 天</div>
+            ${bu30.redFlagTimeline.length > 0 ? `<div style="margin-top:4px; color:var(--period-text);">${bu30.redFlagTimeline.slice(-3).join('<br>')}</div>` : ''}
+          </div>
+        `;
+        setDrawerOpen('doctorCardModal', true);
+        return;
+      }
+
       const { avgCycle, avgPeriod } = getCycleMetrics(cycles);
       const lastCycle = cycles.length > 0 ? cycles.at(-1) : null;
       const lmpText = lastCycle ? `${lastCycle.start}（${lastCycle.explicitEnd ? `至 ${lastCycle.end}，共 ${lastCycle.periodLength} 天` : '進行中/尚未按結束'}）` : '尚無經期紀錄';
 
       const lens6 = cycles.slice(-6).map((c) => c.cycleLength).filter((v) => v && v >= 15 && v <= 65);
       const rangeText = lens6.length >= 2 ? `${Math.min(...lens6)}～${Math.max(...lens6)} 天` : '資料不足';
-
-      const clinical = analyzeClinicalDetails(cycles);
-      const bu30 = analyzeBowelUrine30Days();
 
       const gynFlags = new Array();
       if (clinical.pureSpotEpisodes?.length) gynFlags.push(`純點滴預期經期 ${clinical.pureSpotEpisodes.length} 次`);
@@ -2790,7 +2900,16 @@
     }
 
     function openStatsDrawer() {
-      switchStatTab('trend');
+      const isMeno = Boolean(appState.isMenopause);
+      const trendTabBtn = document.getElementById('statTabTrendBtn');
+      const tabsWrap = trendTabBtn?.parentElement;
+      if (trendTabBtn) {
+        trendTabBtn.style.display = isMeno ? 'none' : '';
+      }
+      if (tabsWrap) {
+        tabsWrap.style.gridTemplateColumns = isMeno ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)';
+      }
+      switchStatTab(isMeno ? 'bu' : 'trend');
       const cycles = extractCycleHistory();
       const { avgCycle, avgPeriod } = getCycleMetrics(cycles);
 
@@ -3284,17 +3403,38 @@
         ? `<div style="margin-top:6px; padding:7px 9px; border-radius:8px; background:${hypoResult.isUrgent ? 'var(--period-pred-bg)' : 'var(--bg-card)'}; border:1px solid ${hypoResult.isUrgent ? 'var(--period-pred-border)' : 'var(--border-color)'}; color:${hypoResult.isUrgent ? 'var(--period-text)' : 'var(--text-main)'};">${hypoResult.icon} <strong>${hypoResult.title}</strong>：${hypoResult.message}</div>`
         : '';
 
+      const hmCard = document.getElementById('cycleHeatmapBox')?.closest('.chart-card');
+      if (hmCard) {
+        hmCard.style.display = appState.isMenopause ? 'none' : 'block';
+      }
+
       if (summaryEl) {
-        summaryEl.innerHTML = `
-          <div>• <strong>週期波動範圍</strong>：${spreadText}（臨床參考：21～35 天，落差 ≤ 7～9 天較規律）</div>
-          <div>• <strong>推估黃體期長度</strong>：${lutealText}</div>
-          <div>• <strong>單次平均量多天數</strong>：${avgHeavyPerCycle} 天（臨床參考：通常 ≤ 2 天；血塊 ${clotCount} 天／大血塊 ${largeClotCount} 天）</div>
-          <div>• <strong>中度以上痛經天數</strong>：近 ${lastSix.length} 次共 ${moderatePlusPainDays} 天（止痛藥紀錄 ${medUseCount} 次）</div>
-          <div>• <strong>週期中異常出血</strong>：${imbText}</div>
-          ${hmbWarningHtml}
-          ${hypoCardHtml}
-          ${patternAlertHtml}
-        `;
+        if (appState.isMenopause) {
+          const cutoff90 = addDays(formatDateKey(new Date()), -90);
+          const pmbDays = Object.entries(appState.logs)
+            .filter((e) => e.at(0) >= cutoff90 && e.at(1)?.flow && e.at(1).flow !== 'none')
+            .map((e) => e.at(0))
+            .sort((a, b) => a.localeCompare(b));
+          const pmbBoxHtml = pmbDays.length > 0
+            ? `<div style="margin-top:6px; padding:7px 9px; border-radius:8px; background:var(--period-pred-bg); color:var(--period-text);">⚠️ <strong>停經後出血觀察</strong>：近 90 天共記錄 ${pmbDays.length} 天出血／點滴（${pmbDays.join('、')}），建議預約婦產科安排超音波檢查內膜厚度。</div>`
+            : '<div>• <strong>停經後出血觀察</strong>：近 90 天無任何陰道出血或點滴紀錄（狀態良好）</div>';
+          const mucusCnt = clinical.abnormalMucusEvents?.length || 0;
+          summaryEl.innerHTML = `
+            ${pmbBoxHtml}
+            <div style="margin-top:4px;">• <strong>私密處分泌物警訊</strong>：近 90 天共 ${mucusCnt} 次（停經後黏膜較薄，留意乾澀灼熱或異味搔癢）</div>
+          `;
+        } else {
+          summaryEl.innerHTML = `
+            <div>• <strong>週期波動範圍</strong>：${spreadText}（臨床參考：21～35 天，落差 ≤ 7～9 天較規律）</div>
+            <div>• <strong>推估黃體期長度</strong>：${lutealText}</div>
+            <div>• <strong>單次平均量多天數</strong>：${avgHeavyPerCycle} 天（臨床參考：通常 ≤ 2 天；血塊 ${clotCount} 天／大血塊 ${largeClotCount} 天）</div>
+            <div>• <strong>中度以上痛經天數</strong>：近 ${lastSix.length} 次共 ${moderatePlusPainDays} 天（止痛藥紀錄 ${medUseCount} 次）</div>
+            <div>• <strong>週期中異常出血</strong>：${imbText}</div>
+            ${hmbWarningHtml}
+            ${hypoCardHtml}
+            ${patternAlertHtml}
+          `;
+        }
       }
 
       if (patternEl) {
@@ -3478,7 +3618,8 @@
 
     function exportCyclesTxt() {
       const cycles = extractCycleHistory();
-      if (cycles.length === 0) {
+      const isMeno = Boolean(appState.isMenopause);
+      if (cycles.length === 0 && !isMeno) {
         showToast('尚無經期紀錄可匯出');
         return;
       }
@@ -3492,22 +3633,44 @@
       Object.values(appState.logs).forEach((lg) => {
         if (Array.isArray(lg?.symptoms) && lg.symptoms.includes('長痘痘')) acneDays++;
       });
-      const hypoResult = evaluateHypomenorrhea(cycles, clinical, minC, maxC, acneDays);
+      const hypoResult = isMeno ? { message: '' } : evaluateHypomenorrhea(cycles, clinical, minC, maxC, acneDays);
 
       const lines = [
         '=== 生理健康日誌 門診摘要 ===',
-        `匯出日期：${formatDateKey(new Date())}`,
-        `平均週期長度：${avgCycle} 天｜平均經期天數：${avgPeriod} 天`,
-        `推估黃體期長度：${clinical.avgLuteal !== null ? `約 ${clinical.avgLuteal} 天` : '資料不足'}`,
-        ...(hypoResult.message ? [`${hypoResult.title}：${hypoResult.message}`] : []),
-        '----------------------------------------',
-        '【一、歷次經期紀錄】'
+        `匯出日期：${formatDateKey(new Date())}`
       ];
-      [...cycles].reverse().forEach((c, idx) => {
-        const cTxt = c.cycleLength ? `週期間隔 ${c.cycleLength} 天` : '最新一筆週期';
-        const estTxt = c.isEstimatedEnd ? ' [預估結束]' : '';
-        lines.push(`${idx + 1}. 開始：${c.start} ｜ 結束：${c.end} ｜ 經期 ${c.periodLength} 天 ｜ ${cTxt}${estTxt}`);
-      });
+
+      if (isMeno) {
+        const lastKnown = cycles.length > 0 ? cycles.at(-1).start : '未記錄';
+        lines.push(`健康階段：停經健康模式（既往末次月經紀錄：${lastKnown}）`);
+        lines.push('----------------------------------------');
+        lines.push('【一、近 90 天停經後出血紀錄】');
+        const cutoff90Meno = addDays(formatDateKey(new Date()), -90);
+        const flowLbl = { spotting: '點滴微量', light: '量少', medium: '量中', heavy: '量多' };
+        const pmbEntries = Object.entries(appState.logs)
+          .filter((e) => e.at(0) >= cutoff90Meno && e.at(1)?.flow && e.at(1).flow !== 'none')
+          .sort((a, b) => a.at(0).localeCompare(b.at(0)));
+        if (pmbEntries.length === 0) {
+          lines.push('（近 90 天無陰道出血或點滴紀錄）');
+        } else {
+          pmbEntries.forEach((e) => {
+            lines.push(`• ${e.at(0)}｜停經後出血（${flowLbl[e.at(1).flow] || '點滴'}）`);
+          });
+        }
+      } else {
+        lines.push(`平均週期長度：${avgCycle} 天｜平均經期天數：${avgPeriod} 天`);
+        lines.push(`推估黃體期長度：${clinical.avgLuteal !== null ? `約 ${clinical.avgLuteal} 天` : '資料不足'}`);
+        if (hypoResult.message) {
+          lines.push(`${hypoResult.title}：${hypoResult.message}`);
+        }
+        lines.push('----------------------------------------');
+        lines.push('【一、歷次經期紀錄】');
+        [...cycles].reverse().forEach((c, idx) => {
+          const cTxt = c.cycleLength ? `週期間隔 ${c.cycleLength} 天` : '最新一筆週期';
+          const estTxt = c.isEstimatedEnd ? ' [預估結束]' : '';
+          lines.push(`${idx + 1}. 開始：${c.start} ｜ 結束：${c.end} ｜ 經期 ${c.periodLength} 天 ｜ ${cTxt}${estTxt}`);
+        });
+      }
 
       lines.push('----------------------------------------');
       lines.push('【二、近 90 天婦科重點觀察事件時間軸】');
@@ -4252,6 +4415,21 @@
         updateStorageMetric();
         updatePatternUI();
         setDrawerOpen('settingsDrawer', true);
+      });
+
+      const syncMenopauseUI = () => {
+        const isMeno = Boolean(appState.isMenopause);
+        const mBtn = document.getElementById('toggleMenopauseBtn');
+        if (mBtn) mBtn.textContent = isMeno ? '🌸 停經健康模式：已啟用' : '🌸 停經健康模式：未啟用';
+      };
+      syncMenopauseUI();
+
+      document.getElementById('toggleMenopauseBtn')?.addEventListener('click', () => {
+        appState.isMenopause = !appState.isMenopause;
+        saveAll();
+        syncMenopauseUI();
+        renderAll();
+        showToast(appState.isMenopause ? '🌸 已切換為停經健康模式' : '🩸 已切回生理週期模式');
       });
 
       const syncIntimacyVisibility = () => {
