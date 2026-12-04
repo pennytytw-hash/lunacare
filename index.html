@@ -494,6 +494,124 @@
       margin-bottom: 3px;
     }
 
+    .care-quick-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border-color);
+    }
+
+    .weight-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .weight-input-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .weight-num-input {
+      width: 72px;
+      padding: 4px 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .mini-step-btn {
+      padding: 4px 7px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mini-step-btn.active {
+      background: var(--primary);
+      color: #FFF;
+      border-color: var(--primary);
+    }
+
+    .med-pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .med-pill-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .med-pill-btn.taken {
+      background: var(--ovulation-bg);
+      color: var(--ovulation-text);
+      border-color: var(--ovulation-peak);
+    }
+
+    .med-pill-btn.due {
+      background: var(--period-pred-bg);
+      color: var(--period-text);
+      border-color: var(--period-pred-border);
+    }
+
+    .med-extend-tip {
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: var(--period-text);
+      background: var(--period-pred-bg);
+      border-radius: 8px;
+      padding: 6px 9px;
+    }
+
+    .sub-config-box {
+      margin-top: 8px;
+      padding: 10px 11px;
+      border-radius: 12px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border-color);
+      font-size: 0.8rem;
+    }
+
+    .med-schedule-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      margin-top: 6px;
+      font-size: 0.76rem;
+    }
+
     .primary-btn {
       width: 100%;
       background: var(--primary);
@@ -1052,6 +1170,24 @@
       <div class="pain-comfort-box" id="mucusComfortBox"></div>
       <div class="pain-comfort-box" id="symptomComfortBox"></div>
       <div class="pain-comfort-box" id="bowelUrineComfortBox"></div>
+      <div class="pain-comfort-box" id="warmCareBox" style="background: var(--ovulation-bg); border-color: var(--ovulation-peak); color: var(--ovulation-text);"></div>
+      <div class="care-quick-bar" id="careQuickBar" style="display: none;">
+        <div class="weight-row" id="homeWeightRow" style="display: none;">
+          <div class="weight-input-group">
+            <span style="font-size: 0.8rem; font-weight: 700;">⚖️ 體重</span>
+            <button type="button" class="mini-step-btn" id="weightMinusBtn">-0.1</button>
+            <input type="number" step="0.1" min="25" max="250" id="homeWeightInput" class="weight-num-input" placeholder="kg" />
+            <button type="button" class="mini-step-btn" id="weightPlusBtn">+0.1</button>
+            <span style="font-size: 0.74rem; color: var(--text-sub);">kg</span>
+          </div>
+          <div class="weight-input-group">
+            <button type="button" class="mini-step-btn" id="weightMealTagBtn" data-tag="聚餐大餐">🍽️ 聚餐</button>
+            <button type="button" class="mini-step-btn" id="weightSportTagBtn" data-tag="有運動">🏃‍♀️ 運動</button>
+          </div>
+        </div>
+        <div class="med-pills-row" id="homeMedRow" style="display: none;"></div>
+        <div class="med-extend-tip" id="homeMedExtendTip" style="display: none;"></div>
+      </div>
       <div class="care-tips" id="selectedCareTips">
         <strong>🌿 今日婦科照護與注意事項</strong>
         <span>請選擇日期檢視對應階段的生理變化與照護建議。</span>
@@ -1214,6 +1350,9 @@
           <button type="button" class="note-preset-btn" data-text="吃鐵劑/B群">+ 鐵劑/B群</button>
           <button type="button" class="note-preset-btn" data-text="吃火龍果/深色食物">+ 火龍果/深色食</button>
           <button type="button" class="note-preset-btn" data-text="今日喝水不足">+ 喝水不足</button>
+          <button type="button" class="note-preset-btn" data-text="飲食控制少糖">+ 少糖飲食</button>
+          <button type="button" class="note-preset-btn" data-text="規律運動30分">+ 運動30分</button>
+          <button type="button" class="note-preset-btn" data-text="睡滿7小時">+ 睡滿7小時</button>
         </div>
       </div>
     </div>
@@ -1272,6 +1411,18 @@
             </span>
           </div>
           <div id="trendChartContainer" style="width:100%; overflow-x:auto;"></div>
+        </div>
+
+        <div class="chart-card" id="weightTrendCard" style="display: none;">
+          <div class="chart-title">
+            <span>⚖️ 體重變化趨勢與相位對照</span>
+            <span class="chart-legend">
+              <span><i class="dist-dot" style="background:#9E7B8F;"></i>單日</span>
+              <span><i class="dist-dot" style="background:#3A9D8F;"></i>7日均線</span>
+            </span>
+          </div>
+          <div id="weightMetricsSub" style="font-size:0.75rem; color:var(--text-sub); margin-bottom:6px;"></div>
+          <div id="weightChartContainer" style="width:100%;"></div>
         </div>
 
         <div class="chart-card">
@@ -1340,6 +1491,7 @@
         <button class="close-btn" data-close="doctorCardModal">✕</button>
       </div>
       <div id="doctorCardBody"></div>
+      <button type="button" class="primary-btn" id="copyDoctorCardBtn" style="margin-top: 12px;">📋 一鍵複製簡報文字</button>
     </div>
   </div>
   <!-- 設定與資料管理抽屜 -->
@@ -1354,7 +1506,51 @@
         <label class="form-label">🎨 介面主題、階段與隱私顯示</label>
         <button class="secondary-btn" id="toggleThemeBtn" style="margin-top:0;">🌓 切換深色／淺色模式</button>
         <button class="secondary-btn" id="toggleMenopauseBtn">🌸 停經健康模式：未啟用</button>
-        <button class="secondary-btn" id="toggleIntimacyBtn">🛡️ 性行為相關紀錄項目：顯示中</button>
+        <button class="secondary-btn" id="toggleWeightMgrBtn">⚖️ 體重健康管理：未啟用</button>
+        <div class="sub-config-box" id="weightConfigBox" style="display: none;">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <div>
+              <label style="font-size:0.74rem; color:var(--text-sub);">身高 (cm，選填算BMI)</label>
+              <input type="number" step="0.5" min="120" max="210" id="userHeightInput" class="text-input" style="padding:6px 8px; margin-top:3px;" placeholder="例如 160" />
+            </div>
+            <div>
+              <label style="font-size:0.74rem; color:var(--text-sub);">友善目標體重 (kg，選填)</label>
+              <input type="number" step="0.1" min="30" max="200" id="userTargetWeightInput" class="text-input" style="padding:6px 8px; margin-top:3px;" placeholder="預設5%目標" />
+            </div>
+          </div>
+        </div>
+
+        <button class="secondary-btn" id="togglePcosBtn">🦋 多囊（PCOS）自我觀測：未啟用</button>
+        <div class="sub-config-box" id="pcosMedConfigBox" style="display: none;">
+          <div style="font-weight:700; margin-bottom:6px; color:var(--text-main);">💊 我的調理用藥排程（可設多種不同頻率）</div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px; margin-bottom:6px;">
+            <input type="text" id="newMedNameInput" class="text-input" style="padding:6px 8px; font-size:0.8rem;" placeholder="藥名如 Metformin / 黃體素" />
+            <select id="newMedFreqSelect" class="select-input" style="padding:6px 8px; font-size:0.8rem;">
+              <option value="daily">每天一次</option>
+              <option value="alt">每隔 1 天（隔日）</option>
+              <option value="mwf">每週一、三、五</option>
+              <option value="tts">每週二、四、六</option>
+              <option value="prn">不固定／依醫囑隨選</option>
+            </select>
+          </div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:6px; align-items:center;">
+            <select id="newMedCycleSelect" class="select-input" style="padding:6px 8px; font-size:0.8rem;">
+              <option value="continuous">持續服用（無停藥期）</option>
+              <option value="21_7">吃 21 天，停 7 天</option>
+              <option value="14_14">吃 14 天，停 14 天</option>
+              <option value="10_0">週期吃 10 天（催經）</option>
+              <option value="custom">自訂吃／停天數</option>
+            </select>
+            <div id="customCycleInputs" style="display:none; gap:4px; align-items:center; font-size:0.74rem;">
+              吃<input type="number" id="customOnDays" min="1" max="90" value="10" style="width:38px; padding:4px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-main);" />
+              停<input type="number" id="customOffDays" min="0" max="60" value="0" style="width:38px; padding:4px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-main);" />
+            </div>
+            <button type="button" class="mini-step-btn active" id="addMedScheduleBtn" style="padding:6px 10px;">＋ 新增</button>
+          </div>
+          <div id="medScheduleList"></div>
+        </div>
+
+        <button class="secondary-btn" id="toggleIntimacyBtn">🛡️ [保留原本按鈕文字不變]</button>
       </div>
 
       <div class="form-group">
@@ -1384,13 +1580,13 @@
       <div class="form-group">
         <label class="form-label">🚀 版本檢查與快取維護</label>
         <button class="primary-btn" id="forceUpdateBtn">🔄 強制檢查更新(清除快取重載)</button>
-        <div class="version-footer" id="versionStatusText">版本:v1.8 | 已用 0.0 KB (0.0%)</div>
+        <div class="version-footer" id="versionStatusText">版本:v1.9 | 已用 0.0 KB (0.0%)</div>
       </div>
     </div>
   </div>
   <script>
-    const APP_VERSION = 'v1.8';
-    const CURRENT_SCHEMA_VERSION = 2;
+    const APP_VERSION = 'v1.9';
+    const CURRENT_SCHEMA_VERSION = 3;
     const STORAGE_KEYS = {
       DATA: 'lunacare_data',
       REMOTE_SIG: 'lunacare_remote_sig',
@@ -1405,6 +1601,11 @@
       theme: 'light',
       isMenopause: false,
       showIntimacy: true,
+      enableWeight: false,
+      userHeight: '',
+      targetWeight: '',
+      pcosMode: 'off',
+      medSchedules: new Array(),
       defaultCycleLen: 28,
       defaultPeriodLen: 5,
       logs: {},
@@ -1417,11 +1618,17 @@
     let lastBackgroundTime = 0;
 
     function migrateState(rawObj) {
+      const validPcos = ['off', 'natural', 'med'].includes(rawObj?.pcosMode) ? rawObj.pcosMode : 'off';
       const base = {
         schemaVersion: CURRENT_SCHEMA_VERSION,
         theme: rawObj?.theme === 'dark' ? 'dark' : 'light',
         isMenopause: Boolean(rawObj?.isMenopause),
         showIntimacy: typeof rawObj?.showIntimacy === 'boolean' ? rawObj.showIntimacy : true,
+        enableWeight: Boolean(rawObj?.enableWeight),
+        userHeight: rawObj?.userHeight ? String(rawObj.userHeight) : '',
+        targetWeight: rawObj?.targetWeight ? String(rawObj.targetWeight) : '',
+        pcosMode: validPcos,
+        medSchedules: Array.isArray(rawObj?.medSchedules) ? rawObj.medSchedules : new Array(),
         defaultCycleLen: Number(rawObj?.defaultCycleLen) || 28,
         defaultPeriodLen: Number(rawObj?.defaultPeriodLen) || 5,
         logs: rawObj?.logs && typeof rawObj.logs === 'object' ? rawObj.logs : {},
@@ -1432,6 +1639,8 @@
         if (item && typeof item === 'object') {
           if (typeof item.isPeriodEnd !== 'boolean') item.isPeriodEnd = false;
           if (!Array.isArray(item.symptoms)) item.symptoms = new Array();
+          if (!Array.isArray(item.medLogs)) item.medLogs = new Array();
+          if (!Array.isArray(item.weightTags)) item.weightTags = new Array();
         }
       });
       return base;
@@ -1519,6 +1728,86 @@
       const d2 = parseDateKey(endStr);
       return Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
     }
+
+    function getLatestWeightBefore(targetDateStr) {
+      const keys = Object.keys(appState.logs)
+        .filter((k) => k <= targetDateStr && Number(appState.logs[k]?.weight) > 0)
+        .sort((a, b) => b.localeCompare(a));
+      return keys.length > 0 ? Number(appState.logs[keys.at(0)].weight) : null;
+    }
+
+    function evaluateSingleMedStatus(med, dStr) {
+      const log = appState.logs[dStr];
+      const takenToday = Array.isArray(log?.medLogs) && log.medLogs.includes(med.id);
+      const dayOfWeek = parseDateKey(dStr).getDay();
+
+      const allTakenDates = Object.keys(appState.logs)
+        .filter((k) => k <= dStr && Array.isArray(appState.logs[k]?.medLogs) && appState.logs[k].medLogs.includes(med.id))
+        .sort((a, b) => a.localeCompare(b));
+
+      const lastTakenDate = allTakenDates.length > 0 ? allTakenDates.at(-1) : '';
+      const lastBeforeToday = allTakenDates.filter((k) => k < dStr).at(-1) || '';
+
+      let isScheduledDay = true;
+      if (med.freq === 'prn') {
+        isScheduledDay = false;
+      } else if (med.freq === 'mwf') {
+        isScheduledDay = [1, 3, 5].includes(dayOfWeek);
+      } else if (med.freq === 'tts') {
+        isScheduledDay = [2, 4, 6].includes(dayOfWeek);
+      } else if (med.freq === 'alt') {
+        if (lastBeforeToday) {
+          isScheduledDay = diffDays(lastBeforeToday, dStr) >= 2;
+        }
+      }
+
+      const onDays = Number(med.onDays) || 0;
+      const offDays = Number(med.offDays) || 0;
+      let cycleCount = 0;
+      if (onDays > 0 && allTakenDates.length > 0) {
+        const maxGapAllowed = med.freq === 'alt' ? 2 : (med.freq === 'mwf' || med.freq === 'tts' ? 3 : 1);
+        let streak = 1;
+        for (let i = allTakenDates.length - 1; i > 0; i--) {
+          if (diffDays(allTakenDates.at(i - 1), allTakenDates.at(i)) <= maxGapAllowed) {
+            streak++;
+          } else {
+            break;
+          }
+        }
+        cycleCount = streak;
+      }
+
+      let extendAlert = '';
+      let isInRestPhase = false;
+      if (onDays > 0) {
+        if (takenToday && cycleCount >= onDays) {
+          extendAlert = `🔔【${med.name}】本輪已服藥滿 ${cycleCount} 次／天（達設定 ${onDays} 天療程），請依醫囑進入停藥休息期。`;
+        } else if (!takenToday && lastBeforeToday) {
+          const daysSinceLast = diffDays(lastBeforeToday, dStr);
+          if (cycleCount >= onDays && offDays > 0) {
+            if (daysSinceLast <= offDays) {
+              isInRestPhase = true;
+              isScheduledDay = false;
+            } else {
+              extendAlert = `💊【${med.name}】停藥休息已滿 ${offDays} 天，若今日為新療程開始日請按時服藥並打卡。`;
+            }
+          } else if (cycleCount >= onDays && offDays === 0) {
+            isInRestPhase = true;
+            isScheduledDay = false;
+          }
+        }
+      }
+
+      return {
+        takenToday,
+        isScheduledDay,
+        isInRestPhase,
+        cycleCount,
+        onDays,
+        extendAlert
+      };
+    }
+
     const PHASE_CARE_GUIDE = {
       period: {
         label: '月經期',
@@ -2192,8 +2481,9 @@
           || (log.stoolType && log.stoolType !== 'none' && log.stoolType !== 'watery')
           || (log.urineColor && log.urineColor === 'dark_yellow')
           || syms.some((s) => s !== '性行為後出血' && s !== '解尿灼熱')
+          || Number(log.weight) > 0
+          || (Array.isArray(log.medLogs) && log.medLogs.length > 0)
           || Boolean(log.note);
-
         if (hasNormalRecord) dotsHtml += '<i class="dot"></i>';
         if (hasModPain) dotsHtml += '<i class="dot dot-pain"></i>';
         if (hasAlert) dotsHtml += '<i class="dot dot-alert"></i>';
@@ -2303,6 +2593,139 @@
         <strong>${displayTitle}</strong>
         <span>${displayTip}</span>
       `;
+
+      const quickBarEl = document.getElementById('careQuickBar');
+      const weightRowEl = document.getElementById('homeWeightRow');
+      const medRowEl = document.getElementById('homeMedRow');
+      const medExtendEl = document.getElementById('homeMedExtendTip');
+      const showW = Boolean(appState.enableWeight);
+      const showM = appState.pcosMode === 'med' && Array.isArray(appState.medSchedules) && appState.medSchedules.length > 0;
+
+      if (quickBarEl) {
+        quickBarEl.style.display = (showW || showM) ? 'flex' : 'none';
+      }
+      if (weightRowEl) {
+        weightRowEl.style.display = showW ? 'flex' : 'none';
+        if (showW) {
+          const wInput = document.getElementById('homeWeightInput');
+          const prevW = getLatestWeightBefore(addDays(selectedDateStr, -1));
+          if (wInput) {
+            wInput.value = Number(log?.weight) > 0 ? String(log.weight) : '';
+            wInput.placeholder = prevW ? `上次 ${prevW}` : '晨起空腹';
+          }
+          const wTags = Array.isArray(log?.weightTags) ? log.weightTags : new Array();
+          document.getElementById('weightMealTagBtn')?.classList.toggle('active', wTags.includes('聚餐大餐'));
+          document.getElementById('weightSportTagBtn')?.classList.toggle('active', wTags.includes('有運動'));
+        }
+      }
+      if (medRowEl && medExtendEl) {
+        if (showM) {
+          medRowEl.style.display = 'flex';
+          const extendMsgs = new Array();
+          medRowEl.innerHTML = appState.medSchedules.map((med) => {
+            const st = evaluateSingleMedStatus(med, selectedDateStr);
+            if (st.extendAlert) extendMsgs.push(st.extendAlert);
+            let cls = 'med-pill-btn';
+            let subTxt = '點此打卡';
+            if (st.takenToday) {
+              cls += ' taken';
+              subTxt = st.onDays > 0 ? `已服 ✓ (${st.cycleCount}/${st.onDays})` : '已服 ✓';
+            } else if (st.isInRestPhase) {
+              subTxt = '停藥休息期';
+            } else if (st.isScheduledDay) {
+              cls += ' due';
+              subTxt = '今日應服';
+            } else {
+              subTxt = '今日免服';
+            }
+            return `<button type="button" class="${cls}" data-medid="${med.id}">💊 ${med.name}（${subTxt}）</button>`;
+          }).join('');
+
+          medRowEl.querySelectorAll('.med-pill-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const mid = btn.dataset.medid;
+              const cur = appState.logs[selectedDateStr] || {
+                flow: 'none', pain: 0, mucus: 'none', stoolType: 'none', stoolColor: 'none', urineColor: 'none',
+                isPeriodEnd: false, symptoms: new Array(), medLogs: new Array(), weightTags: new Array(), note: ''
+              };
+              const nextMeds = new Array(...(cur.medLogs || new Array()));
+              const idx = nextMeds.indexOf(mid);
+              if (idx >= 0) nextMeds.splice(idx, 1);
+              else nextMeds.push(mid);
+
+              const nextSyms = new Array(...(cur.symptoms || new Array()));
+              if (nextMeds.length > 0 && !nextSyms.includes('事前/調經藥')) {
+                nextSyms.push('事前/調經藥');
+              } else if (nextMeds.length === 0) {
+                const sIdx = nextSyms.indexOf('事前/調經藥');
+                if (sIdx >= 0) nextSyms.splice(sIdx, 1);
+              }
+              appState.logs[selectedDateStr] = { ...cur, medLogs: nextMeds, symptoms: nextSyms };
+              saveAll();
+              renderAll();
+            });
+          });
+
+          if (extendMsgs.length > 0) {
+            medExtendEl.style.display = 'block';
+            medExtendEl.innerHTML = extendMsgs.join('<br>');
+          } else {
+            medExtendEl.style.display = 'none';
+            medExtendEl.innerHTML = '';
+          }
+        } else {
+          medRowEl.style.display = 'none';
+          medExtendEl.style.display = 'none';
+        }
+      }
+
+      const warmBox = document.getElementById('warmCareBox');
+      if (warmBox) {
+        const warmNotes = new Array();
+        const { cycles } = getComputedCycleSnapshot(false);
+        const curPhase = pInfo?.type || 'follicular';
+
+        if (!appState.isMenopause && curPhase === 'period' && pInfo?.dayNum === 1) {
+          warmNotes.push('☕ <strong>生理期第 1 天，辛苦了</strong>：今天允許自己放慢一點腳步，喝杯溫熱飲品、下腹保暖，好好照顧身體就是最重要的事。');
+        }
+        if (!appState.isMenopause && curPhase === 'period' && cycles.length >= 2) {
+          const prevC = cycles.at(-2);
+          const curC = cycles.at(-1);
+          if (prevC && curC && prevC.maxPain >= 2 && Number(log?.pain || 0) <= 1 && pInfo?.dayNum <= 2) {
+            warmNotes.push('🌷 <strong>這次經期比上次舒服許多了！</strong>您的保暖與作息調整正在發揮正向作用。');
+          }
+        }
+        if (showW && Number(log?.weight) > 0 && curPhase === 'luteal') {
+          const folWeights = Object.entries(appState.logs)
+            .filter((e) => e.at(0) >= addDays(selectedDateStr, -21) && e.at(0) < selectedDateStr && phaseMap[e.at(0)]?.type === 'follicular' && Number(e.at(1)?.weight) > 0)
+            .map((e) => Number(e.at(1).weight));
+          if (folWeights.length > 0) {
+            const baseW = folWeights.reduce((a, b) => a + b, 0) / folWeights.length;
+            const diffW = Number(log.weight) - baseW;
+            if (diffW >= 0.4 && diffW <= 1.8) {
+              warmNotes.push(`🤍 <strong>經前體重小波動（+${diffW.toFixed(1)} kg）是正常的</strong>：黃體期身體會自然留住一點水分，不是變胖喔！別給自己節食壓力，經期來後就會自然回落。`);
+            }
+          }
+        }
+        if (appState.pcosMode === 'med' && (log?.stoolType === 'soft_loose' || (Array.isArray(log?.symptoms) && log.symptoms.includes('腹脹氣')))) {
+          warmNotes.push('💊 <strong>用藥適應期貼心提醒</strong>：若目前有服用二甲雙胍（Metformin），初期腸胃微敏感或軟便屬常見適應現象，隨餐服用通常會改善。');
+        }
+        if (appState.pcosMode === 'natural' && cycles.length > 0) {
+          const daysNoPeriod = diffDays(cycles.at(-1).start, selectedDateStr);
+          if (daysNoPeriod >= 90) {
+            warmNotes.push(`🦋 <strong>多囊內膜保護提醒</strong>：距離上次經期已滿 ${daysNoPeriod} 天，建議預約婦產科照超音波或評估催經，讓子宮內膜定期代謝更安心。`);
+          }
+        }
+
+        if (warmNotes.length > 0) {
+          warmBox.style.display = 'block';
+          warmBox.innerHTML = warmNotes.slice(0, 2).join('<div style="margin-top:6px;"></div>');
+        } else {
+          warmBox.style.display = 'none';
+          warmBox.innerHTML = '';
+        }
+      }
+
       const ctxMode = getDateContextMode(selectedDateStr, phaseMap);
       updateCalMarquee(ctxMode);
       const qBtn1 = document.getElementById('quickFlowBtn');
@@ -2535,6 +2958,16 @@
         if (log.stoolType && log.stoolType !== 'none') parts.push(`排便：${stoolTypeMap[log.stoolType]}`);
         if (log.stoolColor && log.stoolColor !== 'none') parts.push(`便色：${stoolColMap[log.stoolColor]}`);
         if (log.urineColor && log.urineColor !== 'none') parts.push(`尿色：${urineColMap[log.urineColor]}`);
+        if (Number(log.weight) > 0) {
+          const wtTagTxt = Array.isArray(log.weightTags) && log.weightTags.length ? `（${log.weightTags.join('、')}）` : '';
+          parts.push(`體重：${log.weight} kg${wtTagTxt}`);
+        }
+        if (Array.isArray(log.medLogs) && log.medLogs.length > 0 && Array.isArray(appState.medSchedules)) {
+          const medNames = log.medLogs
+            .map((mid) => appState.medSchedules.find((m) => m.id === mid)?.name)
+            .filter(Boolean);
+          if (medNames.length > 0) parts.push(`已服調理藥：${medNames.join('、')}`);
+        }
         if (log.symptoms?.length) parts.push(`症狀：${log.symptoms.join('、')}`);
         if (log.note) parts.push(`備註：${log.note}`);
         summaryEl.textContent = parts.length ? `已紀錄｜${parts.join(' ｜ ')}` : '已建立空白紀錄';
@@ -2664,10 +3097,15 @@
       const symptoms = Array.from(document.querySelectorAll('#symptomChips .chip.active, #flowDetailChips .chip.active, #bowelSymChips .chip.active, #urineSymChips .chip.active')).map((b) => b.dataset.sym);
       const note = document.getElementById('noteInput').value.trim();
 
-      if (flow === 'none' && pain === 0 && mucus === 'none' && stoolType === 'none' && stoolColor === 'none' && urineColor === 'none' && !isPeriodEnd && symptoms.length === 0 && !note) {
+      const prevExisting = appState.logs[selectedDateStr] || {};
+      const weight = Number(prevExisting.weight) > 0 ? Number(prevExisting.weight) : undefined;
+      const weightTags = Array.isArray(prevExisting.weightTags) ? prevExisting.weightTags : new Array();
+      const medLogs = Array.isArray(prevExisting.medLogs) ? prevExisting.medLogs : new Array();
+
+      if (flow === 'none' && pain === 0 && mucus === 'none' && stoolType === 'none' && stoolColor === 'none' && urineColor === 'none' && !isPeriodEnd && symptoms.length === 0 && !note && !weight && weightTags.length === 0 && medLogs.length === 0) {
         delete appState.logs[selectedDateStr];
       } else {
-        appState.logs[selectedDateStr] = { flow, pain, mucus, stoolType, stoolColor, urineColor, isPeriodEnd, symptoms, note };
+        appState.logs[selectedDateStr] = { flow, pain, mucus, stoolType, stoolColor, urineColor, isPeriodEnd, symptoms, weight, weightTags, medLogs, note };
       }
 
       saveAll();
@@ -2823,23 +3261,56 @@
         const postCoitalDays = Object.entries(appState.logs).filter((e) => e.at(0) >= cutoff90 && Array.isArray(e.at(1)?.symptoms) && e.at(1).symptoms.includes('性行為後出血')).length;
         if (postCoitalDays > 0) gynFlags.push(`性行為後出血 ${postCoitalDays} 天`);
 
-        bodyEl.innerHTML = `
-          <div class="doc-section">
-            <div style="font-weight:700; color:var(--primary); margin-bottom:4px;">🌸 停經階段基準</div>
-            <div>• <strong>目前狀態</strong>：停經健康模式（既往末次月經紀錄：${lastKnownPeriod}）</div>
-          </div>
-          <div class="doc-section">
-            <div style="font-weight:700; color:var(--period-text); margin-bottom:4px;">⚠️ 近 90 天停經後出血與私密觀察</div>
-            <div>${pmbListHtml}</div>
-            ${gynFlags.length > 0 ? `<div style="margin-top:4px;">${gynFlags.map((f) => `• ${f}`).join('<br>')}</div>` : ''}
-          </div>
-          <div class="doc-section" style="margin-bottom:0;">
-            <div style="font-weight:700; color:var(--ovulation-text); margin-bottom:4px;">🍃 近 30 天腸胃與泌尿摘要</div>
-            <div>• 無排便/硬便 ${bu30.constipDays30} 天（最長連續無便 ${bu30.maxConsecNoBm} 天）｜腹瀉 ${bu30.diarrheaDays30} 天</div>
-            <div>• 泌尿不適/血尿 ${bu30.utiDays30} 天｜近14天夜尿 ${bu30.nocturiaDays14} 天、泡泡尿 ${bu30.foamUrineDays14} 天</div>
-            ${bu30.redFlagTimeline.length > 0 ? `<div style="margin-top:4px; color:var(--period-text);">${bu30.redFlagTimeline.slice(-3).join('<br>')}</div>` : ''}
-          </div>
-        `;
+      let weightDocHtml = '';
+      if (appState.enableWeight) {
+        const wEntries = Object.entries(appState.logs)
+          .filter((e) => e.at(0) >= cutoff90 && Number(e.at(1)?.weight) > 0)
+          .sort((a, b) => a.at(0).localeCompare(b.at(0)));
+        if (wEntries.length > 0) {
+          const vals = wEntries.map((e) => Number(e.at(1).weight));
+          const latestW = vals.at(-1);
+          const minW = Math.min(...vals);
+          const maxW = Math.max(...vals);
+          const diffW = (latestW - vals.at(0)).toFixed(1);
+          const signStr = Number(diffW) > 0 ? `+${diffW}` : diffW;
+          const hCm = Number(appState.userHeight);
+          const bmiTxt = (hCm >= 120 && hCm <= 210) ? `｜BMI ${(latestW / ((hCm / 100) ** 2)).toFixed(1)}` : '';
+          weightDocHtml = `<div>• <strong>近 90 天體重</strong>：最新 ${latestW} kg（區間 ${minW}～${maxW} kg，變化 ${signStr} kg${bmiTxt}）</div>`;
+        }
+      }
+
+      let pcosDocHtml = '';
+      if (appState.pcosMode !== 'off') {
+        const modeTitle = appState.pcosMode === 'med' ? '依醫囑服藥調理中' : '自然調理自我觀測中';
+        const medCounts = Array.isArray(appState.medSchedules) && appState.medSchedules.length > 0
+          ? appState.medSchedules.map((m) => {
+              const cnt = Object.entries(appState.logs).filter((e) => e.at(0) >= cutoff90 && Array.isArray(e.at(1)?.medLogs) && e.at(1).medLogs.includes(m.id)).length;
+              return `${m.name}（近90天服藥 ${cnt} 天）`;
+            }).join('、')
+          : '';
+        pcosDocHtml = `<div>• <strong>多囊狀態</strong>：${modeTitle}${medCounts ? `｜${medCounts}` : ''}</div>`;
+      }
+
+      bodyEl.innerHTML = `
+        <div class="doc-section">
+          <div style="font-weight:700; color:var(--primary); margin-bottom:4px;">🩸 婦科核心基準</div>
+          <div>• <strong>末次月經首日 (LMP)</strong>：${lmpText}</div>
+          <div>• <strong>平均週期 / 經期</strong>：${avgCycle} 天 / ${avgPeriod} 天（近半年範圍：${rangeText}）</div>
+          <div>• <strong>推估黃體期</strong>：${clinical.avgLuteal !== null ? `約 ${clinical.avgLuteal} 天` : '尚無足夠蛋清分泌物推算'}</div>
+          ${pcosDocHtml}
+          ${weightDocHtml}
+        </div>
+        <div class="doc-section">
+          <div style="font-weight:700; color:var(--period-text); margin-bottom:4px;">⚠️ 近 90 天婦科觀察重點</div>
+          <div>${gynFlags.length > 0 ? gynFlags.map((f) => `• ${f}`).join('<br>') : '• 無特別標記之異常出血或感染警訊'}</div>
+        </div>
+        <div class="doc-section" style="margin-bottom:0;">
+          <div style="font-weight:700; color:var(--ovulation-text); margin-bottom:4px;">🍃 近 30 天腸胃與泌尿摘要</div>
+          <div>• 無排便/硬便 ${bu30.constipDays30} 天（最長連續無便 ${bu30.maxConsecNoBm} 天）｜腹瀉 ${bu30.diarrheaDays30} 天</div>
+          <div>• 泌尿不適/血尿 ${bu30.utiDays30} 天｜近14天夜尿 ${bu30.nocturiaDays14} 天、泡泡尿 ${bu30.foamUrineDays14} 天</div>
+          ${bu30.redFlagTimeline.length > 0 ? `<div style="margin-top:4px; color:var(--period-text);">${bu30.redFlagTimeline.slice(-3).join('<br>')}</div>` : ''}
+        </div>
+      `;
         setDrawerOpen('doctorCardModal', true);
         return;
       }
@@ -2959,6 +3430,7 @@
       }
 
       renderMedicalCharts(cycles);
+      renderWeightTrendChart();
 
       const buData = analyzeBowelUrine30Days();
       renderBowelDonutAndDroplets(buData);
@@ -3350,8 +3822,36 @@
         patternAlertNotes.push('近 6 次中有 ≥3 次出現劇烈痛經或骨盆／排便痛，看診時可請醫師評估子宮內膜異位症或腺肌症。');
       }
       const { avgCycle: curAvgCycle } = getCycleMetrics(cycles);
-      if (!hypoResult.mergedPcos && cycles.length >= 2 && curAvgCycle > 35 && acneSymptomDays >= 2) {
-        patternAlertNotes.push('平均週期大於 35 天且伴隨反覆冒痘，門診可順便抽血與超音波評估多囊性卵巢（PCOS）。');
+      if (appState.pcosMode === 'off') {
+        if (!hypoResult.mergedPcos && cycles.length >= 2 && curAvgCycle > 35 && acneSymptomDays >= 2) {
+          patternAlertNotes.push('平均週期大於 35 天且伴隨反覆冒痘，門診可順便抽血與超音波評估多囊性卵巢（PCOS）。');
+        }
+      } else {
+        const pcosSummaryParts = new Array();
+        if (validCycleLens.length >= 4) {
+          const half = Math.floor(validCycleLens.length / 2);
+          const earlyAvg = Math.round(validCycleLens.slice(0, half).reduce((a, b) => a + b, 0) / half);
+          const lateAvg = Math.round(validCycleLens.slice(half).reduce((a, b) => a + b, 0) / (validCycleLens.length - half));
+          if (lateAvg < earlyAvg) {
+            pcosSummaryParts.push(`近期週期由平均 ${earlyAvg} 天縮短至 ${lateAvg} 天（節奏持續改善中）`);
+          }
+        }
+        if (appState.pcosMode === 'natural') {
+          if (clinical.lutealSampleCount > 0) {
+            pcosSummaryParts.push(`近半年觀察到 ${clinical.lutealSampleCount} 次排卵蛋清分泌物徵象`);
+          }
+          const todayS = formatDateKey(new Date());
+          const recent30Acne = Object.entries(appState.logs).filter((e) => e.at(0) >= addDays(todayS, -30) && e.at(1)?.symptoms?.includes('長痘痘')).length;
+          const prev30Acne = Object.entries(appState.logs).filter((e) => e.at(0) >= addDays(todayS, -60) && e.at(0) < addDays(todayS, -30) && e.at(1)?.symptoms?.includes('長痘痘')).length;
+          if (prev30Acne > 0 && recent30Acne < prev30Acne) {
+            pcosSummaryParts.push(`近 30 天冒痘天數較前月減少（${prev30Acne} → ${recent30Acne} 天）`);
+          }
+        } else if (appState.pcosMode === 'med') {
+          pcosSummaryParts.push('目前為依醫囑服藥調理階段，規則來潮屬藥物週期反應');
+        }
+        if (pcosSummaryParts.length > 0) {
+          patternAlertNotes.push(`🦋 多囊調理自我觀測：${pcosSummaryParts.join('；')}。`);
+        }
       }
 
       let periodDiarrheaCycles = 0;
@@ -3475,6 +3975,126 @@
       URL.revokeObjectURL(url);
     }
 
+    function renderWeightTrendChart() {
+      const card = document.getElementById('weightTrendCard');
+      const subEl = document.getElementById('weightMetricsSub');
+      const boxEl = document.getElementById('weightChartContainer');
+      if (!card || !subEl || !boxEl) return;
+
+      if (!appState.enableWeight) {
+        card.style.display = 'none';
+        return;
+      }
+      card.style.display = 'block';
+
+      const todayStr = formatDateKey(new Date());
+      const cutoff90 = addDays(todayStr, -90);
+      const entries = Object.entries(appState.logs)
+        .filter((e) => e.at(0) >= cutoff90 && Number(e.at(1)?.weight) > 0)
+        .sort((a, b) => a.at(0).localeCompare(b.at(0)));
+
+      if (entries.length === 0) {
+        subEl.textContent = '開啟體重管理後，可直接在首頁照護卡記錄體重（建議晨起空腹測量）';
+        boxEl.innerHTML = '<div style="font-size:0.76rem; color:var(--text-sub); padding:10px 0; text-align:center;">尚無近 90 天體重紀錄</div>';
+        return;
+      }
+
+      const { phaseMap } = getComputedCycleSnapshot(false);
+      const weights = entries.map((e) => Number(e.at(1).weight));
+      const firstW = weights.at(0);
+      const latestW = weights.at(-1);
+      const folWeights = entries
+        .filter((e) => phaseMap[e.at(0)]?.type === 'follicular')
+        .map((e) => Number(e.at(1).weight));
+      const folBaseTxt = folWeights.length > 0
+        ? `｜濾泡基準 ${(folWeights.reduce((a, b) => a + b, 0) / folWeights.length).toFixed(1)} kg`
+        : '';
+
+      const hCm = Number(appState.userHeight);
+      const bmiVal = (hCm >= 120 && hCm <= 210) ? (latestW / ((hCm / 100) ** 2)) : null;
+      const bmiTxt = bmiVal !== null ? `｜BMI ${bmiVal.toFixed(1)}` : '';
+
+      const targetW = Number(appState.targetWeight) > 0 ? Number(appState.targetWeight) : Number((firstW * 0.95).toFixed(1));
+      const goalTxt = latestW > targetW
+        ? `｜5%友善目標 ${targetW} kg（距目標 ${(latestW - targetW).toFixed(1)} kg）`
+        : `｜🎉 已達成友善健康目標（${targetW} kg）`;
+
+      const weekMeasures = entries.filter((e) => e.at(0) >= addDays(todayStr, -7)).length;
+      const warnLowTxt = (bmiVal !== null && bmiVal < 18.5)
+        ? ' ⚠️ BMI 偏輕，請留意優質蛋白與熱量攝取以保護排卵功能'
+        : '';
+
+      subEl.innerHTML = `最新 <strong>${latestW} kg</strong>${bmiTxt}${folBaseTxt}${goalTxt}（近7天量測 ${weekMeasures} 次）${warnLowTxt}`;
+
+      const recentPts = entries.slice(-20);
+      const w = 320;
+      const h = 140;
+      const padL = 28;
+      const padR = 14;
+      const padT = 16;
+      const padB = 24;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const rWeights = recentPts.map((e) => Number(e.at(1).weight));
+      const minVal = Math.floor(Math.min(...rWeights) - 1);
+      const maxVal = Math.ceil(Math.max(...rWeights) + 1);
+      const span = Math.max(2, maxVal - minVal);
+
+      const xPos = (idx) => recentPts.length === 1 ? padL + plotW / 2 : padL + (idx / (recentPts.length - 1)) * plotW;
+      const yPos = (val) => padT + plotH - ((val - minVal) / span) * plotH;
+
+      const rawCoords = new Array();
+      const maCoords = new Array();
+      let dotsSvg = '';
+
+      recentPts.forEach((entry, idx) => {
+        const ds = entry.at(0);
+        const val = Number(entry.at(1).weight);
+        const x = xPos(idx).toFixed(1);
+        const y = yPos(val).toFixed(1);
+        rawCoords.push(`${x},${y}`);
+
+        const winStart = addDays(ds, -6);
+        const winVals = entries
+          .filter((e) => e.at(0) >= winStart && e.at(0) <= ds)
+          .map((e) => Number(e.at(1).weight));
+        const maVal = winVals.reduce((a, b) => a + b, 0) / winVals.length;
+        maCoords.push(`${x},${yPos(maVal).toFixed(1)}`);
+
+        const isLuteal = phaseMap[ds]?.type === 'luteal';
+        const dotColor = isLuteal ? '#6D5485' : '#9E7B8F';
+        dotsSvg += `<circle cx="${x}" cy="${y}" r="3.2" fill="${dotColor}" />`;
+
+        if (idx === 0 || idx === recentPts.length - 1 || idx === Math.floor(recentPts.length / 2)) {
+          dotsSvg += `<text x="${x}" y="${h - 6}" font-size="9.5" fill="var(--text-sub)" text-anchor="middle">${ds.slice(5).replace('-', '/')}</text>`;
+        }
+        if (idx === recentPts.length - 1) {
+          dotsSvg += `<text x="${x}" y="${Number(y) - 6}" font-size="9.5" font-weight="700" fill="#9E7B8F" text-anchor="middle">${val}</text>`;
+        }
+      });
+
+      const rawLine = rawCoords.length > 1
+        ? `<polyline fill="none" stroke="rgba(158, 123, 143, 0.45)" stroke-width="1.6" points="${rawCoords.join(' ')}" />`
+        : '';
+      const maLine = maCoords.length > 1
+        ? `<polyline fill="none" stroke="#3A9D8F" stroke-width="2.2" points="${maCoords.join(' ')}" />`
+        : '';
+
+      boxEl.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" style="display:block; width:100%; height:auto;">
+          <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="var(--border-color)" stroke-dasharray="2,2" />
+          <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="var(--border-color)" stroke-dasharray="2,2" />
+          <text x="2" y="${padT + 4}" font-size="9" fill="var(--text-sub)">${maxVal}</text>
+          <text x="2" y="${padT + plotH}" font-size="9" fill="var(--text-sub)">${minVal}</text>
+          ${rawLine}
+          ${maLine}
+          ${dotsSvg}
+        </svg>
+        <div style="font-size:0.69rem; color:var(--text-sub); margin-top:2px;">紫色圓點代表黃體期（經前）測量，綠線為 7 日移動平均線</div>
+      `;
+    }
+
     function exportCyclesCsv() {
       const cycles = extractCycleHistory();
       if (cycles.length === 0) {
@@ -3482,14 +4102,16 @@
         return;
       }
       const painLabels = ['無', '輕微', '中度', '劇烈'];
-      const rows = [['經期開始日', '經期結束日', '經期天數', '週期間隔天數', '最高痛經程度', '資料狀態']];
+      const rows = [['經期開始日', '經期結束日', '經期天數', '週期間隔天數', '最高痛經程度', '週期首日體重(kg)', '資料狀態']];
       cycles.forEach((c) => {
+        const startW = Number(appState.logs[c.start]?.weight) > 0 ? appState.logs[c.start].weight : '';
         rows.push([
           c.start,
           c.end,
           c.periodLength,
           c.cycleLength || '最新週期',
           painLabels[c.maxPain || 0] || '無',
+          startW,
           c.archived ? '已壓縮歸檔' : '完整明細'
         ]);
       });
@@ -4407,6 +5029,182 @@
         e.stopPropagation();
         openDoctorCardModal();
       });
+
+      document.getElementById('copyDoctorCardBtn')?.addEventListener('click', async () => {
+        const bodyEl = document.getElementById('doctorCardBody');
+        if (!bodyEl) return;
+        const plainTxt = `【生理健康日誌 門診簡報】\n${bodyEl.innerText.replace(/\n{2,}/g, '\n').trim()}`;
+        try {
+          await navigator.clipboard.writeText(plainTxt);
+          showToast('📋 已複製門診簡報文字，可直接貼上發送');
+        } catch (err) {
+          showToast('⚠️ 瀏覽器不支援自動複製，請手動選取文字');
+        }
+      });
+
+      const updateHomeWeight = (nextVal) => {
+        const cur = appState.logs[selectedDateStr] || {
+          flow: 'none', pain: 0, mucus: 'none', stoolType: 'none', stoolColor: 'none', urineColor: 'none',
+          isPeriodEnd: false, symptoms: new Array(), medLogs: new Array(), weightTags: new Array(), note: ''
+        };
+        const num = Number(nextVal);
+        if (num >= 25 && num <= 250) {
+          cur.weight = Number(num.toFixed(1));
+        } else {
+          delete cur.weight;
+        }
+        appState.logs[selectedDateStr] = cur;
+        saveAll();
+        renderAll();
+      };
+
+      document.getElementById('homeWeightInput')?.addEventListener('change', (e) => {
+        updateHomeWeight(e.target.value);
+      });
+
+      document.getElementById('weightMinusBtn')?.addEventListener('click', () => {
+        const inp = document.getElementById('homeWeightInput');
+        const base = Number(inp?.value) || getLatestWeightBefore(selectedDateStr) || 55.0;
+        updateHomeWeight(base - 0.1);
+      });
+
+      document.getElementById('weightPlusBtn')?.addEventListener('click', () => {
+        const inp = document.getElementById('homeWeightInput');
+        const base = Number(inp?.value) || getLatestWeightBefore(selectedDateStr) || 55.0;
+        updateHomeWeight(base + 0.1);
+      });
+
+      ['weightMealTagBtn', 'weightSportTagBtn'].forEach((btnId) => {
+        document.getElementById(btnId)?.addEventListener('click', (e) => {
+          const tag = e.currentTarget.dataset.tag;
+          const cur = appState.logs[selectedDateStr] || {
+            flow: 'none', pain: 0, mucus: 'none', stoolType: 'none', stoolColor: 'none', urineColor: 'none',
+            isPeriodEnd: false, symptoms: new Array(), medLogs: new Array(), weightTags: new Array(), note: ''
+          };
+          const tags = new Array(...(cur.weightTags || new Array()));
+          const idx = tags.indexOf(tag);
+          if (idx >= 0) tags.splice(idx, 1);
+          else tags.push(tag);
+          appState.logs[selectedDateStr] = { ...cur, weightTags: tags };
+          saveAll();
+          renderAll();
+        });
+      });
+
+      const syncWeightAndPcosUI = () => {
+        const wEnabled = Boolean(appState.enableWeight);
+        const wBtn = document.getElementById('toggleWeightMgrBtn');
+        const wBox = document.getElementById('weightConfigBox');
+        if (wBtn) wBtn.textContent = wEnabled ? '⚖️ 體重健康管理：已啟用' : '⚖️ 體重健康管理：未啟用';
+        if (wBox) wBox.style.display = wEnabled ? 'block' : 'none';
+        const hInp = document.getElementById('userHeightInput');
+        const tInp = document.getElementById('userTargetWeightInput');
+        if (hInp) hInp.value = appState.userHeight || '';
+        if (tInp) tInp.value = appState.targetWeight || '';
+
+        const pMode = appState.pcosMode || 'off';
+        const pBtn = document.getElementById('togglePcosBtn');
+        const pBox = document.getElementById('pcosMedConfigBox');
+        const pLabelMap = {
+          off: '🦋 多囊（PCOS）自我觀測：未啟用',
+          natural: '🦋 多囊（PCOS）自我觀測：自然調理中（未服藥）',
+          med: '🦋 多囊（PCOS）自我觀測：依醫囑服藥調理中'
+        };
+        if (pBtn) pBtn.textContent = pLabelMap[pMode] || pLabelMap.off;
+        if (pBox) pBox.style.display = pMode === 'med' ? 'block' : 'none';
+
+        const listEl = document.getElementById('medScheduleList');
+        if (listEl) {
+          const freqMap = { daily: '每天', alt: '隔日', mwf: '週一三五', tts: '週二四六', prn: '不固定' };
+          listEl.innerHTML = (appState.medSchedules || new Array()).map((m) => {
+            const cycTxt = Number(m.onDays) > 0
+              ? (Number(m.offDays) > 0 ? `吃${m.onDays}停${m.offDays}天` : `療程${m.onDays}天`)
+              : '持續';
+            return `<div class="med-schedule-item">
+              <span><strong>${m.name}</strong>（${freqMap[m.freq] || '每天'}｜${cycTxt}）</span>
+              <button type="button" class="mini-step-btn" data-delmed="${m.id}">刪除</button>
+            </div>`;
+          }).join('');
+          listEl.querySelectorAll('[data-delmed]').forEach((delBtn) => {
+            delBtn.addEventListener('click', () => {
+              const delId = delBtn.dataset.delmed;
+              appState.medSchedules = appState.medSchedules.filter((x) => x.id !== delId);
+              saveAll();
+              syncWeightAndPcosUI();
+              renderAll();
+            });
+          });
+        }
+      };
+      syncWeightAndPcosUI();
+
+      document.getElementById('toggleWeightMgrBtn')?.addEventListener('click', () => {
+        appState.enableWeight = !appState.enableWeight;
+        saveAll();
+        syncWeightAndPcosUI();
+        renderAll();
+        showToast(appState.enableWeight ? '⚖️ 已開啟體重健康管理（首頁可直接記錄）' : '⚖️ 已關閉體重健康管理');
+      });
+
+      document.getElementById('userHeightInput')?.addEventListener('change', (e) => {
+        appState.userHeight = e.target.value.trim();
+        saveAll();
+        renderAll();
+      });
+
+      document.getElementById('userTargetWeightInput')?.addEventListener('change', (e) => {
+        appState.targetWeight = e.target.value.trim();
+        saveAll();
+        renderAll();
+      });
+
+      document.getElementById('togglePcosBtn')?.addEventListener('click', () => {
+        const order = ['off', 'natural', 'med'];
+        const nextIdx = (order.indexOf(appState.pcosMode || 'off') + 1) % order.length;
+        appState.pcosMode = order.at(nextIdx);
+        saveAll();
+        syncWeightAndPcosUI();
+        renderAll();
+      });
+
+      document.getElementById('newMedCycleSelect')?.addEventListener('change', (e) => {
+        const customBox = document.getElementById('customCycleInputs');
+        if (customBox) customBox.style.display = e.target.value === 'custom' ? 'flex' : 'none';
+      });
+
+      document.getElementById('addMedScheduleBtn')?.addEventListener('click', () => {
+        const nameInp = document.getElementById('newMedNameInput');
+        const freqSel = document.getElementById('newMedFreqSelect');
+        const cycSel = document.getElementById('newMedCycleSelect');
+        const rawName = (nameInp?.value || '').trim();
+        if (!rawName) {
+          showToast('⚠️ 請輸入藥物或保健品名稱');
+          return;
+        }
+        let onDays = 0;
+        let offDays = 0;
+        const cVal = cycSel?.value || 'continuous';
+        if (cVal === '21_7') { onDays = 21; offDays = 7; }
+        else if (cVal === '14_14') { onDays = 14; offDays = 14; }
+        else if (cVal === '10_0') { onDays = 10; offDays = 0; }
+        else if (cVal === 'custom') {
+          onDays = Math.max(1, Number(document.getElementById('customOnDays')?.value) || 10);
+          offDays = Math.max(0, Number(document.getElementById('customOffDays')?.value) || 0);
+        }
+        appState.medSchedules.push({
+          id: 'med_' + Date.now(),
+          name: rawName,
+          freq: freqSel?.value || 'daily',
+          onDays,
+          offDays
+        });
+        if (nameInp) nameInp.value = '';
+        saveAll();
+        syncWeightAndPcosUI();
+        renderAll();
+        showToast(`💊 已新增「${rawName}」用藥排程`);
+      });
+
       document.getElementById('exportCsvBtn')?.addEventListener('click', exportCyclesCsv);
       document.getElementById('exportTxtBtn')?.addEventListener('click', exportCyclesTxt);
 
