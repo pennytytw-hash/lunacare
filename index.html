@@ -2522,7 +2522,7 @@
       const modeTipMap = {
         period: '🩸 經期快捷鍵：按 🩸 可切換「少 → 中 → 多 → 取消」，按 🏁 標記結束',
         ovulation: '💧 排卵快捷鍵：按 💧 可切換「蛋清 → 乳白 → 水狀」，按 💩 記錄排便狀態',
-        daily: '💩 日常快捷鍵：按 💩 可切換「無排便 → 硬便 → 軟便」，按 🥤 標記缺水深黃'
+        daily: '💩 日常快捷鍵：按 💩 可切換「無便 → 硬便 → 細便 → 軟便」，按 🥤 標記缺水深黃'
       };
       const hasMedSchedule = appState.pcosMode === 'med' && Array.isArray(appState.medSchedules) && appState.medSchedules.length > 0;
       const messages = [baseTip, modeTipMap[mode] || modeTipMap.daily];
@@ -2889,13 +2889,13 @@
           const stoolLabel = { no_bm: '💩 無便', hard: '💩 硬便', soft_loose: '💩 軟便', scanty_thin: '💩 細便', watery: '💩 水瀉' };
           const st = log?.stoolType || 'none';
           qBtn2.textContent = stoolLabel[st] || '💩';
-          qBtn2.title = '點選切換排便狀態：無排便 → 顆粒硬便 → 軟糊泥狀 → 取消';
+          qBtn2.title = '點選切換排便狀態：無排便 → 顆粒硬便 → 細碎/細條 → 軟糊泥狀 → 取消';
           qBtn2.classList.toggle('active-daily', st !== 'none');
         } else {
           const stoolLabel = { no_bm: '💩 無便', hard: '💩 硬便', soft_loose: '💩 軟便', scanty_thin: '💩 細便', watery: '💩 水瀉' };
           const st = log?.stoolType || 'none';
           qBtn1.textContent = stoolLabel[st] || '💩';
-          qBtn1.title = '點選切換排便狀態：無排便 → 顆粒硬便 → 軟糊泥狀 → 取消';
+          qBtn1.title = '點選切換排便狀態：無排便 → 顆粒硬便 → 細碎/細條 → 軟糊泥狀 → 取消';
           qBtn1.classList.toggle('active-daily', st !== 'none');
 
           const isDarkUrine = log?.urineColor === 'dark_yellow';
@@ -5065,7 +5065,7 @@
       };
 
       const cycleStoolQuick = (cur) => {
-        const sOrder = ['none', 'no_bm', 'hard', 'soft_loose'];
+        const sOrder = ['none', 'no_bm', 'hard', 'scanty_thin', 'soft_loose'];
         const idx = sOrder.indexOf(cur.stoolType || 'none');
         const nextStool = sOrder.at((idx + 1) % sOrder.length);
         cleanAndSaveQuickLog({ ...cur, stoolType: nextStool });
