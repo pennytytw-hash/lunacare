@@ -337,18 +337,29 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
       margin-bottom: 12px;
-      padding: 0 4px;
+      padding: 0 2px;
     }
 
     .cal-month-title {
-      font-size: 1.05rem;
+      font-size: 0.96rem;
       font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .cal-nav-group {
       display: flex;
-      gap: 6px;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .cal-nav-group .icon-btn {
+      padding: 6px 8px;
+      font-size: 0.82rem;
+      white-space: nowrap;
     }
     .weekdays {
       display: grid;
