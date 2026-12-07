@@ -5046,6 +5046,9 @@
       }, { passive: true });
 
       const cleanAndSaveQuickLog = (nextObj) => {
+        const hasW = Number(nextObj.weight) > 0;
+        const hasWTags = Array.isArray(nextObj.weightTags) && nextObj.weightTags.length > 0;
+        const hasMeds = Array.isArray(nextObj.medLogs) && nextObj.medLogs.length > 0;
         const isEmpty = (!nextObj.flow || nextObj.flow === 'none')
           && !nextObj.isPeriodEnd
           && (!nextObj.pain || nextObj.pain === 0)
@@ -5054,7 +5057,10 @@
           && (!nextObj.stoolColor || nextObj.stoolColor === 'none')
           && (!nextObj.urineColor || nextObj.urineColor === 'none')
           && !(nextObj.symptoms?.length)
-          && !nextObj.note;
+          && !nextObj.note
+          && !hasW
+          && !hasWTags
+          && !hasMeds;
         if (isEmpty) {
           delete appState.logs[selectedDateStr];
         } else {
@@ -5062,6 +5068,24 @@
         }
         saveAll();
         renderAll();
+      };
+
+      const getBaseDayLog = (dStr) => {
+        const existing = appState.logs[dStr] || {};
+        return {
+          flow: existing.flow || 'none',
+          pain: Number(existing.pain) || 0,
+          mucus: existing.mucus || 'none',
+          stoolType: existing.stoolType || 'none',
+          stoolColor: existing.stoolColor || 'none',
+          urineColor: existing.urineColor || 'none',
+          isPeriodEnd: Boolean(existing.isPeriodEnd),
+          symptoms: Array.isArray(existing.symptoms) ? existing.symptoms : new Array(),
+          weight: Number(existing.weight) > 0 ? Number(existing.weight) : undefined,
+          weightTags: Array.isArray(existing.weightTags) ? existing.weightTags : new Array(),
+          medLogs: Array.isArray(existing.medLogs) ? existing.medLogs : new Array(),
+          note: existing.note || ''
+        };
       };
 
       const cycleStoolQuick = (cur) => {
@@ -5077,10 +5101,7 @@
       if (qFlowEl) {
         qFlowEl.onclick = (e) => {
           const mode = e.currentTarget.dataset.mode || 'period';
-          const cur = appState.logs[selectedDateStr] || {
-            flow: 'none', pain: 0, mucus: 'none', stoolType: 'none', stoolColor: 'none', urineColor: 'none',
-            isPeriodEnd: false, symptoms: new Array(), note: ''
-          };
+          const cur = getBaseDayLog(selectedDateStr);
           if (mode === 'period') {
             const order = ['none', 'light', 'medium', 'heavy'];
             const curIdx = order.indexOf(cur.flow || 'none');
@@ -5104,10 +5125,7 @@
       if (qEndEl) {
         qEndEl.onclick = (e) => {
           const mode = e.currentTarget.dataset.mode || 'period';
-          const cur = appState.logs[selectedDateStr] || {
-            flow: 'none', pain: 0, mucus: 'none', stoolType: 'none', stoolColor: 'none', urineColor: 'none',
-            isPeriodEnd: false, symptoms: new Array(), note: ''
-          };
+          const cur = getBaseDayLog(selectedDateStr);
           if (mode === 'period') {
             const nextEnd = !cur.isPeriodEnd;
             const nextFlow = nextEnd && (!cur.flow || cur.flow === 'none') ? 'light' : cur.flow;
@@ -5227,7 +5245,17 @@
         renderAll();
       };
 
-      document.getElementById('homeWeightInput')?.addEventListener('change', (e) => {
+      let homeWeightTimer = null;
+      const homeWEl = document.getElementById('homeWeightInput');
+      homeWEl?.addEventListener('input', (e) => {
+        clearTimeout(homeWeightTimer);
+        const val = e.target.value;
+        homeWeightTimer = setTimeout(() => {
+          updateHomeWeight(val);
+        }, 450);
+      });
+      homeWEl?.addEventListener('change', (e) => {
+        clearTimeout(homeWeightTimer);
         updateHomeWeight(e.target.value);
       });
 
