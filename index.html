@@ -1353,8 +1353,9 @@
             <button type="button" class="chip" data-sym="腹痛絞痛">腹痛絞痛</button>
           </div>
           <div class="flow-guide-box">
-            <div>• <strong>正常基準（無需點選）</strong>：香蕉狀、<strong>光滑超長條</strong>或<strong>不乾硬的軟塊</strong>（直徑約 2～3 cm）、棕褐色；<strong>馬桶水暈開黃褐色為正常膽色素</strong>，非便血。形狀完整但<strong>偶爾偏黏沾壁</strong>多因高油甜食或纖維較少所致，無需點選（若擦不淨可勾<strong>排便費力</strong>）。</div>
+            <div>• <strong>正常基準（無需點選）</strong>：香蕉狀、<strong>光滑超長條</strong>（即使量多軟黏堆疊成片但水清澈、解完輕鬆亦屬正常）或<strong>立體不乾硬軟塊</strong>（直徑 2～3 cm）；<strong>馬桶水暈開黃褐色為正常膽色素</strong>。若解得順暢僅因飲食偏油偶爾沾壁、多擦 1～2 張即淨無需點選；僅「排出吃力」或「沒解乾淨導致反覆擦不淨（4～5張以上）」才勾<strong>排便費力</strong>。</div>
             <div>• <strong>顆粒硬便 vs. 細碎/細條</strong>：一顆顆羊屎狀或<strong>乾硬塊狀</strong>為缺水便秘；僅零星碎塊或細如鉛筆/扁平麵條（&lt;1 cm）為排便不完全或腸道偏窄。</div>
+            <div>• <strong>軟糊泥狀 vs. 水狀腹瀉</strong>：<strong>軟糊泥狀</strong>為遇水糊散、毛躁絮狀攤平（含偏水但仍有散開顆粒或軟塊）；<strong>水狀腹瀉</strong>則是完全無固體渣滓的純水或湯汁狀。</div>
             <div>• <strong>顏色分辨</strong>：<strong>瀝青黑</strong>像柏油或黑芝麻糊帶光澤（先排除鐵劑、胃藥、豬鴨血、墨魚汁）；<strong>鮮紅血便</strong>（含暗紅）需排除火龍果與甜菜根；<strong>灰白陶土</strong>如粉筆灰或水泥灰且<strong>完全無黃棕底色</strong>（若仍帶淺黃或淺土黃，多為飲食清淡或蠕動較快所致，不算灰白便）。</div>
           </div>
         </div>
@@ -2252,12 +2253,12 @@
         function buildPhaseMap(cycles, avgCycle, avgPeriod) {
       const map = {};
       const todayStr = formatDateKey(new Date());
-
+      const spottingDays = new Set();
       Object.entries(appState.logs).forEach((entry) => {
         const dStr = entry.at(0);
         const val = entry.at(1);
         if (val && val.flow === 'spotting') {
-          map[dStr] = { type: 'spotting' };
+          spottingDays.add(dStr);
         }
       });
 
@@ -2311,6 +2312,16 @@
         }
         cursorStart = nextStart;
       }
+
+      spottingDays.forEach((dStr) => {
+        const prevInfo = map[dStr];
+        if (!prevInfo) {
+          map[dStr] = { type: 'spotting', baseType: 'follicular' };
+        } else if (prevInfo.type !== 'period') {
+          map[dStr] = { ...prevInfo, type: 'spotting', baseType: prevInfo.type };
+        }
+      });
+
       return map;
     }
 
@@ -2696,9 +2707,10 @@
       document.getElementById('selectedDateTitle').textContent = selectedDateStr;
       const log = appState.logs[selectedDateStr];
       const pInfo = phaseMap[selectedDateStr];
+      const resolvedType = pInfo?.type === 'spotting' ? (pInfo.baseType || 'follicular') : pInfo?.type;
       const guideKey = appState.isMenopause
         ? 'menopause'
-        : ((!pInfo || pInfo.type === 'spotting') ? 'follicular' : pInfo.type);
+        : (!resolvedType ? 'follicular' : resolvedType);
       const guide = PHASE_CARE_GUIDE[guideKey];
 
       const tagEl = document.getElementById('selectedPhaseTag');
@@ -5229,20 +5241,19 @@
         }
       });
 
-      const updateHomeWeight = (nextVal) => {
-        const cur = appState.logs[selectedDateStr] || {
-          flow: 'none', pain: 0, mucus: 'none', stoolType: 'none', stoolColor: 'none', urineColor: 'none',
-          isPeriodEnd: false, symptoms: new Array(), medLogs: new Array(), weightTags: new Array(), note: ''
-        };
+      const updateHomeWeight = (nextVal, skipInputOverwrite = false) => {
+        const cur = getBaseDayLog(selectedDateStr);
         const num = Number(nextVal);
-        if (num >= 25 && num <= 250) {
+        if (nextVal !== '' && num >= 25 && num <= 250) {
           cur.weight = Number(num.toFixed(1));
         } else {
           delete cur.weight;
         }
-        appState.logs[selectedDateStr] = cur;
-        saveAll();
-        renderAll();
+        cleanAndSaveQuickLog(cur);
+        if (!skipInputOverwrite) {
+          const inp = document.getElementById('homeWeightInput');
+          if (inp) inp.value = cur.weight ? String(cur.weight) : '';
+        }
       };
 
       let homeWeightTimer = null;
@@ -5251,12 +5262,12 @@
         clearTimeout(homeWeightTimer);
         const val = e.target.value;
         homeWeightTimer = setTimeout(() => {
-          updateHomeWeight(val);
-        }, 450);
+          updateHomeWeight(val, true);
+        }, 300);
       });
       homeWEl?.addEventListener('change', (e) => {
         clearTimeout(homeWeightTimer);
-        updateHomeWeight(e.target.value);
+        updateHomeWeight(e.target.value, false);
       });
 
       document.getElementById('weightMinusBtn')?.addEventListener('click', () => {
