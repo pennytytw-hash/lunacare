@@ -2372,13 +2372,13 @@
       }
       const log = appState.logs[dStr];
       const pInfo = phaseMap[dStr];
-      const pType = pInfo?.type || 'follicular';
+      const pType = pInfo?.type === 'spotting' ? (pInfo.baseType || 'follicular') : (pInfo?.type || 'follicular');
+      const hasFormalFlow = log?.flow && log.flow !== 'none' && log.flow !== 'spotting';
 
       if (
         pType === 'period'
         || pType === 'periodPred'
-        || pType === 'spotting'
-        || (log?.flow && log.flow !== 'none')
+        || hasFormalFlow
         || Boolean(log?.isPeriodEnd)
         || Number(log?.pain || 0) > 0
       ) {
@@ -5271,15 +5271,19 @@
       });
 
       document.getElementById('weightMinusBtn')?.addEventListener('click', () => {
-        const inp = document.getElementById('homeWeightInput');
-        const base = Number(inp?.value) || getLatestWeightBefore(selectedDateStr) || 55.0;
-        updateHomeWeight(base - 0.1);
+        clearTimeout(homeWeightTimer);
+        const curSaved = Number(appState.logs[selectedDateStr]?.weight);
+        const inpVal = Number(document.getElementById('homeWeightInput')?.value);
+        const base = (curSaved > 0 ? curSaved : (inpVal > 0 ? inpVal : getLatestWeightBefore(selectedDateStr))) || 55.0;
+        updateHomeWeight(Math.round((base - 0.1) * 10) / 10, false);
       });
 
       document.getElementById('weightPlusBtn')?.addEventListener('click', () => {
-        const inp = document.getElementById('homeWeightInput');
-        const base = Number(inp?.value) || getLatestWeightBefore(selectedDateStr) || 55.0;
-        updateHomeWeight(base + 0.1);
+        clearTimeout(homeWeightTimer);
+        const curSaved = Number(appState.logs[selectedDateStr]?.weight);
+        const inpVal = Number(document.getElementById('homeWeightInput')?.value);
+        const base = (curSaved > 0 ? curSaved : (inpVal > 0 ? inpVal : getLatestWeightBefore(selectedDateStr))) || 55.0;
+        updateHomeWeight(Math.round((base + 0.1) * 10) / 10, false);
       });
 
       ['weightMealTagBtn', 'weightSportTagBtn'].forEach((btnId) => {
