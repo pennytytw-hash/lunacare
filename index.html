@@ -2449,7 +2449,10 @@
       }
 
       const todayPhase = phaseMap[todayStr];
-      const guide = PHASE_CARE_GUIDE[todayPhase?.type || 'follicular'];
+      const todayGuideKey = todayPhase?.type === 'spotting'
+        ? (todayPhase.baseType || 'follicular')
+        : (todayPhase?.type || 'follicular');
+      const guide = PHASE_CARE_GUIDE[todayGuideKey] || PHASE_CARE_GUIDE.follicular;
       badgeEl.textContent = guide.label;
       badgeEl.className = `phase-pill ${guide.css}`;
 
